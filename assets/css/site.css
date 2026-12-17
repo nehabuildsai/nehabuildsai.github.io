@@ -605,3 +605,12 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .mock-screen .mock-btn { display: inline-block; margin-top: 10px; padding: 8px 14px; border-radius: 999px; background: var(--ink); color: var(--paper); font-weight: 650; font-size: 0.9rem; }
 .mock-screen .mock-fine { color: var(--muted); font-size: 0.85rem; margin-top: 6px; }
 .mock-screen .mock-flag { color: var(--alert); font-weight: 650; }
+
+/* Glossary for readers outside India */
+.glossary { margin: 14px 0 0; max-width: 72ch; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.glossary summary { cursor: pointer; padding: 12px 16px; font-weight: 650; color: var(--ink); }
+.glossary dl { margin: 0; padding: 0 16px 14px; display: grid; gap: 8px; }
+@media (min-width: 720px) { .glossary dl { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; } }
+.glossary dt { font-weight: 700; color: var(--ink); }
+.glossary dd { margin: 0; color: var(--muted); font-size: 0.95rem; }
+.principle h4 { font-size: clamp(1.15rem, 1.05rem + 0.4vw, 1.35rem); margin-bottom: 6px; }
