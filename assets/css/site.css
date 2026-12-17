@@ -59,31 +59,7 @@
   color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #0e1331;
-    --surface: #151b42;
-    --ink: #eef0fa;
-    --text: #d5d8ee;
-    --muted: #a3a8cc;
-    --line: #283063;
-    --line-strong: #3a437e;
-    --tint: #1b2250;
-    --mustard: #f0bd3a;
-    --mustard-soft: #3a3116;
-    --mustard-ink: #f6d27a;
-    --leaf: #86cfa6;
-    --leaf-soft: #17382a;
-    --alert: #f3a29b;
-    --alert-soft: #3b1d22;
-    --link: #b9c2ff;
-    --chat-bg: #1a2150;
-    --bubble-out: #232b5e;
-    --bubble-in: #3a3116;
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 30px -14px rgba(0, 0, 0, 0.6);
-    color-scheme: dark;
-  }
-}
+
 
 /* ---------- Base ---------- */
 *, *::before, *::after { box-sizing: border-box; }
@@ -245,9 +221,7 @@ a:hover { text-decoration-thickness: 2px; text-decoration-color: var(--mustard);
   background-color: var(--mustard);
   background-image: repeating-linear-gradient(-28deg, rgba(24, 32, 82, 0.09) 0 2px, transparent 2px 22px);
 }
-@media (prefers-color-scheme: dark) {
-  .field-panel { background-color: #c9961b; }
-}
+
 .field-caption { margin: 14px 4px 0; font-size: 0.92rem; color: #182052; font-weight: 600; max-width: 46ch; }
 .field-caption a { color: #182052; }
 
@@ -258,7 +232,7 @@ a:hover { text-decoration-thickness: 2px; text-decoration-color: var(--mustard);
   box-shadow: 0 24px 48px -24px rgba(24, 32, 82, 0.55);
   overflow: hidden;
 }
-@media (prefers-color-scheme: dark) { .phone { border-color: #070a1f; background: #070a1f; } }
+
 .chat-top {
   display: flex; align-items: center; gap: 10px; padding: 12px 14px;
   background: #182052; color: #eef0fa;
@@ -272,7 +246,7 @@ a:hover { text-decoration-thickness: 2px; text-decoration-color: var(--mustard);
   max-width: 86%; padding: 9px 12px 8px; border-radius: 14px; color: #182052;
   box-shadow: 0 1px 1px rgba(24, 32, 82, 0.08);
 }
-@media (prefers-color-scheme: dark) { .msg { color: var(--ink); } }
+
 .msg.out { align-self: flex-end; background: var(--bubble-out); border-bottom-right-radius: 4px; }
 .msg.in { align-self: flex-start; background: var(--bubble-in); border-bottom-left-radius: 4px; }
 .msg .meta { display: block; font-size: 0.72rem; color: var(--muted); margin-top: 4px; text-align: right; }
@@ -285,7 +259,7 @@ a:hover { text-decoration-thickness: 2px; text-decoration-color: var(--mustard);
 .voice .play { width: 30px; height: 30px; border-radius: 50%; background: #182052; display: grid; place-items: center; flex: none; }
 .voice .play svg { width: 12px; height: 12px; }
 .voice .wave { flex: 1; height: 22px; background-image: repeating-linear-gradient(90deg, rgba(24,32,82,0.45) 0 2px, transparent 2px 5px); -webkit-mask: linear-gradient(90deg, #000 0 60%, rgba(0,0,0,0.35) 60%); mask: linear-gradient(90deg, #000 0 60%, rgba(0,0,0,0.35) 60%); border-radius: 2px; }
-@media (prefers-color-scheme: dark) { .voice .play { background: var(--mustard); } .voice .play svg path { fill: #182052; } .voice .wave { background-image: repeating-linear-gradient(90deg, rgba(238,240,250,0.55) 0 2px, transparent 2px 5px); } }
+
 .handoff {
   align-self: center; display: inline-flex; gap: 8px; align-items: center; text-align: left;
   background: var(--surface); color: var(--ink); border: 1.5px solid var(--ink); border-radius: 999px;
@@ -387,7 +361,7 @@ a:hover { text-decoration-thickness: 2px; text-decoration-color: var(--mustard);
 
 /* ---------- Contact ---------- */
 .contact { background: #182052; color: #e6e8f6; border-top: 0; }
-@media (prefers-color-scheme: dark) { .contact { background: #090d26; } }
+
 .contact h2 { color: #ffffff; max-width: 24ch; }
 .contact p { color: #c9cde9; max-width: 56ch; }
 .contact a { color: #ffffff; }
