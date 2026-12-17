@@ -185,7 +185,7 @@ a:hover { text-decoration-thickness: 2px; text-decoration-color: var(--mustard);
 .btn-secondary:hover { background: var(--ink); color: var(--paper); text-decoration: none; }
 .btn-quiet { background: var(--tint); color: var(--ink); }
 .btn-quiet:hover { background: var(--line); text-decoration: none; }
-.nav-menu a.btn { padding: 8px 16px; min-height: 40px; }
+.nav-menu a.btn { display: inline-flex; align-items: center; justify-content: center; padding: 0 18px; min-height: 42px; line-height: 1; }
 .nav-menu a.btn-primary { color: #182052; }
 .nav-menu a.btn-primary:hover { background: #f0bd3a; }
 
