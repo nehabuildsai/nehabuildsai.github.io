@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IMS Action Assistant</title>
+<meta name="claude:search" content="A working prototype of a GST tool that matches a company's purchase register with the GST portal's Invoice Management System (IMS) and suggests whether to accept, keep pending or reject each supplier invoice before GSTR-2B is generated. People filter flagged invoices, take actions, draft vendor reminders and preview the input tax credit that flows to GSTR-3B. A clean enterprise dashboard with a cobalt title strip; also called an ITC reconciliation assistant.">
+<meta name="description" content="A working GST prototype by Neha: match the purchase register with IMS, get a suggested accept, pending or reject for every supplier invoice, chase vendors and preview GSTR-3B.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="IMS Action Assistant: a GST prototype by Neha">
+<meta property="og:description" content="Match the purchase register with IMS, get a suggested action and reason for every supplier invoice, chase vendors and preview GSTR-3B before the 14th.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#000;--mut:#4a5170;--zone:#eef2ff;--line:#d3daf2;--co:#1240e0;--strip:#1240e0;--red:#c3122f;--amb:#8a5300;--okb:#e2e9ff;--rvb:#fff0d4;--rkb:#ffe2e6}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0a0d18;--ink:#eef1fb;--mut:#a9b1ce;--zone:#121a35;--line:#283255;--co:#8fa7ff;--strip:#0f2c9c;--red:#ff7d8e;--amb:#f2b552;--okb:#18234c;--rvb:#36290e;--rkb:#3c1822}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0a0d18;--ink:#eef1fb;--mut:#a9b1ce;--zone:#121a35;--line:#283255;--co:#8fa7ff;--strip:#0f2c9c;--red:#ff7d8e;--amb:#f2b552;--okb:#18234c;--rvb:#36290e;--rkb:#3c1822}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-weight:600;line-height:1.05;margin:0}
+p{margin:0}.wrap{max-width:1240px;margin:0 auto;padding-inline:max(16px,3vw)}
+.g,.num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1,"zero" 1}.num{text-align:end;white-space:nowrap}
+.s{display:block;color:var(--mut);font-size:13px;line-height:1.45}.red{color:var(--red)}.amb{color:var(--amb)}.co{color:var(--co)}
+button,select,input,textarea{font:inherit;color:inherit}
+button,select{min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:0 14px;cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}.bp{background:#1240e0;border-color:#1240e0;color:#fff;font-weight:600}
+:focus-visible{outline:3px solid var(--co);outline-offset:2px}
+.pill{display:inline-block;padding:3px 10px;border-radius:6px;font-size:13px;font-weight:600}.ok{background:var(--okb);color:var(--co)}.review{background:var(--rvb);color:var(--amb)}.risk{background:var(--rkb);color:var(--red)}
+table{width:100%;border-collapse:collapse}th{font-size:13px;font-weight:600;text-align:start;color:var(--mut);background:var(--zone);padding:10px 12px}td{padding:12px;border-top:1px solid var(--line);vertical-align:top}
+pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere}html{scroll-padding-top:72px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-top:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut);font-size:12px}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.strip{background:var(--strip);color:#fff}
+.bar{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding-block:12px}
+.brand b{font:600 20px/1.1 "Space Grotesk",Inter,sans-serif;display:block}.brand span{font-size:13px;opacity:.85}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}.ctl label{font-size:13px;display:flex;gap:8px;align-items:center}
+.ctl select{background:#fff;color:#000;border-color:#fff;max-width:290px}
+</style>
+<header class="strip">
+  <div class="wrap bar">
+    <div class="brand"><b>IMS Action Assistant</b><span>Decide every supplier invoice before GSTR-2B is generated. A concept prototype by Neha.</span></div>
+    <div class="ctl">
+      <label>GSTIN <select id="gs" aria-label="GSTIN"></select></label>
+      <label>Demo date <select id="dd" aria-label="Demo date"></select></label>
+    </div>
+  </div>
+</header>
+
+<style>
+.sum{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin-block:20px 0}
+.sum>div{background:var(--bg);padding:20px}.hero{grid-column:span 6;background:var(--zone)!important}.dl{grid-column:span 3}.dec{grid-column:span 3}.acts{grid-column:span 12}
+.hero h1{font-size:clamp(32px,4.2vw,46px);margin-block:6px 12px}.hero .k{font-size:13px;color:var(--mut)}
+.lab{font-size:13px;font-weight:600;color:var(--mut);margin-bottom:10px}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:10px}.steps li{display:grid;grid-template-columns:62px 1fr;gap:10px;align-items:baseline}.steps b{font-family:"Space Grotesk",sans-serif}
+.stk{display:flex;height:14px;border-radius:4px;overflow:hidden;background:var(--zone);margin-block:12px 8px}.stk i{display:block;height:100%}
+.ia{background:#1240e0}.ip{background:#d88a00}.ir{background:#c3122f}
+.acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.acts .s{flex-basis:100%}
+@media(max-width:900px){.hero,.dl,.dec{grid-column:span 12}}
+</style>
+<section class="wrap" aria-label="Summary">
+  <div class="sum">
+    <div class="hero">
+      <p class="k" id="kline">Tax period</p>
+      <h1 id="h1">Checking your invoices</h1>
+      <p id="h1s"></p>
+      <p class="s" id="sample" style="margin-top:10px">Sample data: a made-up company, 12 vendors and 47 purchase register entries across 3 GSTINs.</p>
+    </div>
+    <div class="dl"><p class="lab">Deadlines</p><ol class="steps" id="steps"></ol><p class="s" id="dnote" style="margin-top:10px"></p></div>
+    <div class="dec"><p class="lab">Decisions in IMS</p><p id="dect"></p><div class="stk" id="stk"></div><p class="s" id="decb"></p></div>
+    <div class="acts">
+      <button class="bp" id="b-sug">Apply all suggestions</button>
+      <button id="b-mat">Accept matched only</button>
+      <button id="b-send">Send changes to IMS</button>
+      <button id="b-csv">Copy actions as CSV</button>
+      <button id="b-undo">Undo</button>
+      <span class="s" id="sent" role="status"></span>
+    </div>
+  </div>
+</section>
+
+<style>
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-top:28px;overflow-x:auto}
+.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;font-weight:600;color:var(--mut);padding:0 16px;flex:none}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:#1240e0}
+.fbar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;padding-block:16px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{border-radius:999px}.chips button[aria-pressed=true]{background:#1240e0;border-color:#1240e0;color:#fff}
+.fbar input{min-height:44px;border:1px solid var(--line);border-radius:8px;padding:0 12px;background:var(--bg);font-size:16px}
+#q{flex:1 1 220px}#tol{width:84px}.fbar label{font-size:13px;color:var(--mut);display:flex;gap:8px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.seg button{border:0;border-radius:0;padding:0 12px;font-size:14px}
+.seg button+button{border-inline-start:1px solid var(--line)}.seg .sug{box-shadow:inset 0 -3px 0 var(--co)}
+.seg .on.accept{background:#1240e0;color:#fff}.seg .on.pending{background:#d88a00;color:#000}.seg .on.reject{background:#c3122f;color:#fff}
+.lnk{border:0;background:none;color:var(--co);text-decoration:underline;padding:0 6px;min-height:44px}
+.done{font-weight:600;color:var(--co)}td.act{min-width:230px}td.why{max-width:420px}
+.empty{padding:28px 12px;color:var(--mut)}
+#inv-table th:nth-child(1){width:17%}#inv-table th:nth-child(2){width:13%}#inv-table th:nth-child(3){width:12%}#inv-table th:nth-child(4){width:15%}#inv-table th:nth-child(5){width:25%}
+@media(min-width:601px) and (max-width:1000px){.cards thead{display:none}.cards tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 20px;padding-block:14px;border-top:1px solid var(--line)}.cards td{border:0;padding:0}.cards td::before{content:attr(data-l);display:block;color:var(--mut);font-size:12px;margin-bottom:2px}.cards td.num{text-align:start}.cards td.why,.cards td.act{grid-column:1/-1;max-width:none;min-width:0}}
+details.log{margin-block:18px}details.log summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+details.log ol{margin:0;padding-inline-start:20px;font-size:14px;color:var(--mut)}
+@media(max-width:600px){td.act,td.why{min-width:0;max-width:none}.stack td.act,.stack td.why{padding-inline-start:0}.stack td.act::before,.stack td.why::before{float:none;display:block;width:auto;margin:0 0 4px}.seg{display:flex;width:100%}.seg button{flex:1;padding:0 8px}}
+</style>
+<section class="wrap" aria-label="Workspace">
+  <div class="tabs" role="tablist" aria-label="Views">
+    <button role="tab" id="t-inv" aria-controls="v-inv">Invoices</button>
+    <button role="tab" id="t-ven" aria-controls="v-ven">Vendors</button>
+    <button role="tab" id="t-3b" aria-controls="v-3b">GSTR-3B preview</button>
+  </div>
+
+  <div id="v-inv" role="tabpanel" aria-labelledby="t-inv">
+    <div class="fbar">
+      <div class="chips" id="chips" role="group" aria-label="Show"></div>
+      <input id="q" type="search" placeholder="Search vendor, invoice or GSTIN" aria-label="Search">
+      <label>Rounding tolerance ₹ <input id="tol" type="number" min="0" step="1" inputmode="numeric"></label>
+    </div>
+    <table class="stack cards" id="inv-table">
+      <thead><tr><th>Vendor</th><th>Invoice</th><th>ITC</th><th>Status</th><th>Suggested</th><th>Your action</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <details class="log"><summary id="logs">Action log</summary><ol id="log"></ol></details>
+  </div>
+
+  <div id="v-ven" role="tabpanel" aria-labelledby="t-ven" hidden>
+    <p class="s" style="padding-block:16px">Vendors with invoices you can't claim yet come first. Hold the GST part of their payment until the invoice shows in IMS.</p>
+    <table class="stack cards">
+      <thead><tr><th>Vendor</th><th id="vh-f">GSTR-1</th><th>Filed on time</th><th>ITC at risk</th><th>To fix</th><th>Follow-up</th></tr></thead>
+      <tbody id="vrows"></tbody>
+    </table>
+  </div>
+
+  <div id="v-3b" role="tabpanel" aria-labelledby="t-3b" hidden>
+    <style>
+    .cmp{display:grid;gap:14px;padding-block:18px}.cmp .r{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:6px 16px;align-items:center}
+    .cmp .t{height:28px;background:var(--zone);border-radius:4px;overflow:hidden}.cmp .t i{display:block;height:100%}
+    .cmp b{font-family:"Space Grotesk",sans-serif;font-size:20px}.warn{border:1px solid var(--amb);background:var(--rvb);padding:14px 16px;border-radius:8px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-block:8px 18px}
+    @media(max-width:600px){.cmp .r{grid-template-columns:1fr}}
+    </style>
+    <div id="re"></div>
+    <div class="cmp" id="cmp"></div>
+    <table class="stack">
+      <thead><tr><th>With your actions now</th><th class="num">IGST</th><th class="num">CGST</th><th class="num">SGST</th><th class="num">Total</th></tr></thead>
+      <tbody id="t3b"></tbody>
+    </table>
+    <p class="s" style="padding-block:12px 0">A preview only. On the portal, GSTR-3B Table 4(A)(5) is filled from GSTR-2B, which is built from your IMS actions; records with no action count as accepted.</p>
+  </div>
+</section>
+
+<style>
+.band{margin-top:56px;padding-block:44px;background:linear-gradient(var(--line),var(--line)) top center/calc(100% - 2*max(16px,3vw)) 1px no-repeat}.band h2{font-size:clamp(26px,3vw,34px);margin-bottom:10px}
+.band .lead{max-width:70ch;color:var(--mut);margin-bottom:22px}
+.rules td:first-child{font-weight:600;width:26%}.rules td:nth-child(2){width:22%}
+</style>
+<section class="wrap band" aria-labelledby="h-rules">
+  <h2 id="h-rules">Every flag comes with an action and a reason</h2>
+  <p class="lead">Matching alone tells you what's different. The assistant also says what to do in IMS, because the wrong default is expensive both ways: rejecting a genuine invoice delays ITC, and leaving a bad one untouched lets it be deemed accepted.</p>
+  <table class="stack rules">
+    <thead><tr><th>What it finds</th><th>What it suggests</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td>Same invoice, same tax (also when only the number's format or the date differs)</td><td>Accept</td><td>Values agree within your rounding tolerance. "SPI/26-27/0042" and "SPI-26-27-42" are read as the same number.</td></tr>
+      <tr><td>IMS shows less tax than your books</td><td>Accept, then ask the vendor to report the gap</td><td>You can only claim what reaches GSTR-2B, so take that part now instead of parking the whole invoice.</td></tr>
+      <tr><td>IMS shows more tax than your books</td><td>Keep pending</td><td>Accepting would put more ITC in GSTR-2B than your books support. Check for an unbooked price change first; otherwise the vendor corrects it through GSTR-1A or their next GSTR-1.</td></tr>
+      <tr><td>Wrong tax type (IGST instead of CGST and SGST, or the reverse)</td><td>Keep pending</td><td>The vendor must correct the tax heads before the credit is safe to take.</td></tr>
+      <tr><td>Vendor GSTIN in your books fails the check digit</td><td>Accept the IMS record</td><td>It is the same invoice with a typo in your vendor master. Fix the master so it matches next month.</td></tr>
+      <tr><td>In IMS but not in your books, goods received</td><td>Accept once booked</td><td>A goods receipt shows the supply happened; book the invoice before filing GSTR-3B.</td></tr>
+      <tr><td>In IMS but not in your books, nothing ordered</td><td>Keep pending, reject if not yours</td><td>Untouched, it would be deemed accepted and give you credit you can't support.</td></tr>
+      <tr><td>Reported to another of your GSTINs</td><td>Reject here, remind the vendor</td><td>The credit belongs to the GSTIN that received the supply. The vendor fixes the recipient GSTIN in their next GSTR-1, since GSTR-1A can't change it.</td></tr>
+      <tr><td>In your books but not in IMS</td><td>Remind the vendor, hold the GST part of the payment</td><td>Under Section 16(2)(aa) there's no credit until the invoice appears in GSTR-2B.</td></tr>
+      <tr><td>Vendor GSTIN cancelled</td><td>Hold payment and escalate</td><td>Invoices after the cancellation date are unlikely to give credit.</td></tr>
+      <tr><td>Booked twice in your books</td><td>Fix your books</td><td>Stops the same credit from being counted twice in your reconciliation.</td></tr>
+      <tr><td>Credit note that matches</td><td>Accept and declare the reversal</td><td>Since October 2025 you can declare the ITC reduction, and a credit note can stay pending for one tax period only.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<style>
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
+.two>div{background:var(--bg);padding:22px}.two h3{font-size:20px;margin-bottom:12px}
+.two ol,.two ul{margin:0;padding-inline-start:20px;display:grid;gap:12px}
+.story{font-size:18px;line-height:1.5;max-width:70ch;border-inline-start:4px solid #1240e0;padding-inline-start:16px;margin-bottom:24px}
+.now{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin-top:24px}
+.now li{background:var(--zone);padding:16px}.now b{display:block;font-family:"Space Grotesk",sans-serif;font-size:17px;margin-bottom:4px}
+@media(max-width:900px){.two{grid-template-columns:1fr}.now{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.now{grid-template-columns:1fr}}
+</style>
+<section class="wrap band" aria-labelledby="h-story">
+  <h2 id="h-story">Built for the three days between the 11th and the 14th</h2>
+  <p class="lead">Suppliers file GSTR-1 by the 11th, draft GSTR-2B is generated on the 14th and GSTR-3B is due on the 20th. Across many GSTINs and thousands of invoices, that leaves a few days to decide each record.</p>
+  <p class="story">As a GST manager at a company with several GSTINs, I want every IMS record to come with a suggested action, the reason and the ITC at stake, so that I can finish IMS before GSTR-2B is generated and claim every eligible rupee without claiming anything I can't support.</p>
+  <div class="two">
+    <div>
+      <h3>Acceptance criteria</h3>
+      <ol>
+        <li><b>Every record gets one answer.</b> Given the purchase register and IMS are synced for a GSTIN and tax period, when matching runs, then every record gets exactly one status, one suggested action (accept, pending or reject) and a one-line reason. Invoice numbers that differ only in format ("INV/0042" and "INV-42") count as the same invoice, within a ₹1 tolerance.</li>
+        <li><b>Nothing risky is deemed accepted by accident.</b> Given it is before the 14th and some records have no action, when the user opens the list, then records that would be deemed accepted without a match in the books appear first with the ITC at stake, and "Accept matched" changes matched records only.</li>
+        <li><b>Vendors get chased with specifics.</b> Given a vendor's invoice is missing or wrong in IMS, when the user drafts a reminder, then it lists each invoice number, date, GST amount and the exact fix, and that vendor's ITC at risk drops once a later IMS sync shows the corrected invoice.</li>
+      </ol>
+    </div>
+    <div>
+      <h3>How we'd know it works</h3>
+      <ul>
+        <li><b>Eligible ITC claimed in the same month,</b> as a share of ITC in the books. Target: above 98%.</li>
+        <li><b>Hours to finish IMS</b> for a period across all GSTINs. Target: under 4 hours, down from days of spreadsheet work.</li>
+        <li><b>Records deemed accepted with no match in the books.</b> Target: zero.</li>
+        <li><b>DRC-01C intimations</b> for ITC claimed beyond GSTR-2B. Target: zero.</li>
+      </ul>
+    </div>
+  </div>
+  <ol class="now" aria-label="Why now">
+    <li><b>Oct 2024</b>IMS goes live: accept, reject or keep pending each supplier record; no action means deemed accepted.</li>
+    <li><b>Oct 2025</b>Credit notes can stay pending for one tax period, and the ITC reversal amount can be declared.</li>
+    <li><b>Apr 2026</b>GSTN adds an Excel-based IMS offline tool for bulk actions.</li>
+    <li><b>Apr 2027</b>The GST Council (8 Oct 2026) recommended putting IMS in the rules and aligning GSTR-3B credit with GSTR-2B from this return.</li>
+  </ol>
+</section>
+
+<style>
+.own summary{cursor:pointer;font:600 clamp(22px,2.6vw,28px)/1.2 "Space Grotesk",sans-serif;min-height:44px}
+.own .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
+.own textarea{width:100%;min-height:180px;border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--bg);font:14px/1.45 Inter,sans-serif;font-variant-numeric:tabular-nums}
+.own .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}#perr{color:var(--red);font-size:14px}
+@media(max-width:800px){.own .grid{grid-template-columns:1fr}}
+</style>
+<section class="wrap band own" aria-label="Your own data">
+  <details id="own">
+    <summary>Try it with your own data</summary>
+    <p class="lead" style="margin-top:12px">Paste two CSVs with these columns, in any order: <code>recipient_gstin, supplier_gstin, supplier_name, doc_type, invoice_no, invoice_date, taxable_value, igst, cgst, sgst</code>. Use INV or CRN for doc_type and YYYY-MM-DD or DD-MM-YYYY for dates. Everything stays in this browser tab.</p>
+    <div class="grid">
+      <label>Purchase register<textarea id="pb" spellcheck="false"></textarea></label>
+      <label>IMS records (from the portal's Excel download)<textarea id="pi" spellcheck="false"></textarea></label>
+    </div>
+    <div class="row">
+      <button class="bp" id="prun">Match my data</button>
+      <button id="psample">Fill with the sample data</button>
+      <button id="preset">Back to the sample company</button>
+      <span id="perr" role="alert"></span>
+    </div>
+  </details>
+</section>
+
+<style>
+footer{border-top:1px solid var(--line);margin-top:24px;padding-block:28px 40px;font-size:14px;color:var(--mut)}footer a{color:var(--co)}footer p+p{margin-top:8px}
+.modal{position:fixed;inset:0;background:rgb(10 13 24/.55);display:grid;place-items:center;padding:16px;z-index:10}.modal[hidden]{display:none}
+.box{background:var(--bg);border:1px solid var(--line);border-radius:12px;width:min(680px,100%);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:auto;padding:22px}
+.box h2{font-size:22px;margin-bottom:6px}.box textarea{width:100%;min-height:300px;margin-block:12px;border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--zone);font:14px/1.5 Inter,sans-serif}
+.box .row{display:flex;flex-wrap:wrap;gap:10px}@media(max-width:600px){.box{padding:18px}.box textarea{min-height:200px}}
+</style>
+<footer class="wrap">
+  <p>A concept prototype by Neha, Associate Product Manager candidate. Built with an AI assistant (Claude); the IMS rules were checked against GSTN advisories and FAQs.</p>
+  <p>Sample data only: the company, vendors, GSTINs and e-mail addresses are made up. Nothing here connects to the GST portal; "Send to IMS" is simulated.</p>
+  <p><a href="https://nehabuildsai.github.io/">nehabuildsai.github.io</a> and nehabuildsai@gmail.com</p>
+</footer>
+
+<div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mt">
+  <div class="box">
+    <h2 id="mt">Reminder</h2>
+    <p class="s" id="mto"></p>
+    <textarea id="msg" readonly aria-label="Reminder text"></textarea>
+    <div class="row">
+      <button class="bp" id="mcopy">Copy message</button>
+      <button id="mmark">Mark as reminded</button>
+      <button id="mclose">Close</button>
+      <span class="s" id="mstat" role="status"></span>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+const DATA = {"company": {"name": "Saffron Leaf Foods Ltd", "pan": "AAKCS4729Q", "gstins": [{"gstin": "09AAKCS4729Q1ZF", "state": "Uttar Pradesh", "site": "Lucknow plant"}, {"gstin": "27AAKCS4729Q1ZH", "state": "Maharashtra", "site": "Pune plant"}, {"gstin": "29AAKCS4729Q1ZD", "state": "Karnataka", "site": "Bengaluru warehouse"}]}, "period": "2026-11", "vendors": [{"key": "V1", "name": "Shree Packwell Industries Pvt Ltd", "gstin": "09AAMCS1842H1Z4", "state": "09", "what": "Packaging film", "rate": 18, "gstr1": "filed", "filed_on": "2026-12-10", "on_time": "6 of 6", "status": "Active", "cancelled_from": null, "email": "accounts@shree.example"}, {"key": "V2", "name": "Deccan Oils & Fats Pvt Ltd", "gstin": "27AADCD5317M1ZH", "state": "27", "what": "Edible oil", "rate": 5, "gstr1": "filed", "filed_on": "2026-12-11", "on_time": "6 of 6", "status": "Active", "cancelled_from": null, "email": "accounts@deccan.example"}, {"key": "V3", "name": "Kaveri Sugars Ltd", "gstin": "29AAACK6620R1ZZ", "state": "29", "what": "Sugar", "rate": 5, "gstr1": "not_filed", "filed_on": null, "on_time": "4 of 6", "status": "Active", "cancelled_from": null, "email": "accounts@kaveri.example"}, {"key": "V4", "name": "Malabar Spice Traders", "gstin": "32AAJFM2289C1ZH", "state": "32", "what": "Whole spices", "rate": 5, "gstr1": "filed", "filed_on": "2026-12-09", "on_time": "6 of 6", "status": "Active", "cancelled_from": null, "email": "accounts@malabar.example"}, {"key": "V5", "name": "PrintRite Labels LLP", "gstin": "09AAPFP7713K1ZL", "state": "09", "what": "Printed labels", "rate": 18, "gstr1": "filed", "filed_on": "2026-12-10", "on_time": "6 of 6", "status": "Active", "cancelled_from": null, "email": "accounts@printrite.example"}, {"key": "V6", "name": "CoolStore Warehousing Pvt Ltd", "gstin": "27AAHCC4406B1Z5", "state": "27", "what": "Cold storage", "rate": 18, "gstr1": "not_filed", "filed_on": null, "on_time": "3 of 6", "status": "Active", "cancelled_from": null, "email": "accounts@coolstore.example"}, {"key": "V7", "name": "Bytecloud Software Pvt Ltd", "gstin": "29AAICB9051L1Z5", "state": "29", "what": "ERP subscription", "rate": 18, "gstr1": "filed", "filed_on": "2026-12-05", "on_time": "6 of 6", "status": "Active", "cancelled_from": null, "email": "accounts@bytecloud.example"}, {"key": "V8", "name": "Precision Machine Services", "gstin": "09BQRPS4427J1Z2", "state": "09", "what": "Machine maintenance", "rate": 18, "gstr1": "filed", "filed_on": "2026-12-11", "on_time": "6 of 6", "status": "Active", "cancelled_from": null, "email": "accounts@precision.example"}, {"key": "V9", "name": "Brightline Media Pvt Ltd", "gstin": "27AAGCB3185N1Z8", "state": "27", "what": "Advertising", "rate": 18, "gstr1": "filed", "filed_on": "2026-12-10", "on_time": "6 of 6", "status": "Active", "cancelled_from": null, "email": "accounts@brightline.example"}, {"key": "V10", "name": "CleanChem Solutions Pvt Ltd", "gstin": "24AAECC7720F1ZZ", "state": "24", "what": "Cleaning chemicals", "rate": 18, "gstr1": "filed", "filed_on": "2026-12-08", "on_time": "6 of 6", "status": "Active", "cancelled_from": null, "email": "accounts@cleanchem.example"}, {"key": "V11", "name": "Ganga Polymers Pvt Ltd", "gstin": "09AAFCG2654D1ZR", "state": "09", "what": "Plastic crates", "rate": 18, "gstr1": "filed", "filed_on": "2026-12-11", "on_time": "6 of 6", "status": "Active", "cancelled_from": null, "email": "accounts@ganga.example"}, {"key": "V12", "name": "Sahyadri Agro Traders", "gstin": "27ACVPS8812E1Z0", "state": "27", "what": "Raw spices", "rate": 5, "gstr1": "cancelled", "filed_on": null, "on_time": "2 of 6", "status": "Cancelled", "cancelled_from": "2026-11-01", "email": "accounts@sahyadri.example"}], "books": [{"id": "PR-001", "gstin": "09AAKCS4729Q1ZF", "vgstin": "09AAMCS1842H1Z4", "inv": "SPI/26-27/1183", "date": "2026-11-03", "type": "INV", "taxable": 640000, "igst": 0, "cgst": 57600, "sgst": 57600}, {"id": "PR-002", "gstin": "09AAKCS4729Q1ZF", "vgstin": "09AAMCS1842H1Z4", "inv": "SPI/26-27/1201", "date": "2026-11-14", "type": "INV", "taxable": 412500, "igst": 0, "cgst": 37125, "sgst": 37125}, {"id": "PR-003", "gstin": "09AAKCS4729Q1ZF", "vgstin": "09AAMCS1842H1Z4", "inv": "SPI-26-27-1201", "date": "2026-11-14", "type": "INV", "taxable": 412500, "igst": 0, "cgst": 37125, "sgst": 37125}, {"id": "PR-004", "gstin": "09AAKCS4729Q1ZF", "vgstin": "09AAMCS1842H1Z4", "inv": "SPI/26-27/1219", "date": "2026-11-26", "type": "INV", "taxable": 318000, "igst": 0, "cgst": 28620, "sgst": 28620}, {"id": "PR-005", "gstin": "09AAKCS4729Q1ZF", "vgstin": "09AAPFP7713K1ZL", "inv": "PRL-0891", "date": "2026-11-21", "type": "INV", "taxable": 92400, "igst": 0, "cgst": 8316, "sgst": 8316}, {"id": "PR-006", "gstin": "09AAKCS4729Q1ZF", "vgstin": "09BQRPS4427J1Z2", "inv": "PMS/112", "date": "2026-11-10", "type": "INV", "taxable": 58000, "igst": 0, "cgst": 5220, "sgst": 5220}, {"id": "PR-007", "gstin": "09AAKCS4729Q1ZF", "vgstin": "09AAFCG2654D1ZR", "inv": "GP2611-045", "date": "2026-11-18", "type": "INV", "taxable": 275000, "igst": 0, "cgst": 24750, "sgst": 24750}, {"id": "PR-008", "gstin": "27AAKCS4729Q1ZH", "vgstin": "27AADCD5317M1ZH", "inv": "DOF/2611/0347", "date": "2026-11-15", "type": "INV", "taxable": 1960000, "igst": 0, "cgst": 49000, "sgst": 49000}, {"id": "PR-009", "gstin": "27AAKCS4729Q1ZH", "vgstin": "27AADCD5317M1ZH", "inv": "DOF/2611/0362", "date": "2026-11-25", "type": "INV", "taxable": 1520000, "igst": 0, "cgst": 38000, "sgst": 38000}, {"id": "PR-010", "gstin": "27AAKCS4729Q1ZH", "vgstin": "27AADCD5317M1ZH", "inv": "DOF/CN/0042", "date": "2026-11-28", "type": "CRN", "taxable": 120000, "igst": 0, "cgst": 3000, "sgst": 3000}, {"id": "PR-011", "gstin": "27AAKCS4729Q1ZH", "vgstin": "27AAHCC4406B1Z5", "inv": "CSW/NOV/118", "date": "2026-11-30", "type": "INV", "taxable": 360000, "igst": 0, "cgst": 32400, "sgst": 32400}, {"id": "PR-012", "gstin": "27AAKCS4729Q1ZH", "vgstin": "27ACVPS8812E1Z0", "inv": "SAT-044", "date": "2026-11-06", "type": "INV", "taxable": 380000, "igst": 0, "cgst": 9500, "sgst": 9500}, {"id": "PR-013", "gstin": "27AAKCS4729Q1ZH", "vgstin": "29AAACK6620R1ZZ", "inv": "KSL/MH/7781", "date": "2026-11-11", "type": "INV", "taxable": 2100000, "igst": 105000, "cgst": 0, "sgst": 0}, {"id": "PR-014", "gstin": "27AAKCS4729Q1ZH", "vgstin": "24AAECC7720F1ZZ", "inv": "CC/MH/2291", "date": "2026-11-13", "type": "INV", "taxable": 166000, "igst": 29880, "cgst": 0, "sgst": 0}, {"id": "PR-015", "gstin": "27AAKCS4729Q1ZH", "vgstin": "27AAGCB3185N1ZA", "inv": "BLM/26/0954", "date": "2026-11-23", "type": "INV", "taxable": 280000, "igst": 0, "cgst": 25200, "sgst": 25200}, {"id": "PR-016", "gstin": "29AAKCS4729Q1ZD", "vgstin": "29AAACK6620R1ZZ", "inv": "KSL/KA/7790", "date": "2026-11-08", "type": "INV", "taxable": 1450000, "igst": 0, "cgst": 36250, "sgst": 36250}, {"id": "PR-017", "gstin": "29AAKCS4729Q1ZD", "vgstin": "27AAHCC4406B1Z5", "inv": "CSW/NOV/121", "date": "2026-11-30", "type": "INV", "taxable": 210000, "igst": 37800, "cgst": 0, "sgst": 0}, {"id": "PR-018", "gstin": "09AAKCS4729Q1ZF", "vgstin": "09AAMCS1842H1Z4", "inv": "SPI/26-27/1243", "date": "2026-11-10", "type": "INV", "taxable": 72000, "igst": 0, "cgst": 6480, "sgst": 6480}, {"id": "PR-019", "gstin": "09AAKCS4729Q1ZF", "vgstin": "32AAJFM2289C1ZH", "inv": "MST/1442", "date": "2026-11-23", "type": "INV", "taxable": 1215000, "igst": 60750, "cgst": 0, "sgst": 0}, {"id": "PR-020", "gstin": "09AAKCS4729Q1ZF", "vgstin": "09AAPFP7713K1ZL", "inv": "PRL-0905", "date": "2026-11-21", "type": "INV", "taxable": 22000, "igst": 0, "cgst": 1980, "sgst": 1980}, {"id": "PR-021", "gstin": "09AAKCS4729Q1ZF", "vgstin": "29AAICB9051L1Z5", "inv": "BC-INV-77802", "date": "2026-11-12", "type": "INV", "taxable": 205000, "igst": 36900, "cgst": 0, "sgst": 0}, {"id": "PR-022", "gstin": "09AAKCS4729Q1ZF", "vgstin": "09BQRPS4427J1Z2", "inv": "PMS/126", "date": "2026-11-28", "type": "INV", "taxable": 300000, "igst": 0, "cgst": 27000, "sgst": 27000}, {"id": "PR-023", "gstin": "09AAKCS4729Q1ZF", "vgstin": "24AAECC7720F1ZZ", "inv": "CC/UP/2303", "date": "2026-11-19", "type": "INV", "taxable": 77000, "igst": 13860, "cgst": 0, "sgst": 0}, {"id": "PR-024", "gstin": "09AAKCS4729Q1ZF", "vgstin": "09AAFCG2654D1ZR", "inv": "GP2611-064", "date": "2026-11-18", "type": "INV", "taxable": 335000, "igst": 0, "cgst": 30150, "sgst": 30150}, {"id": "PR-025", "gstin": "09AAKCS4729Q1ZF", "vgstin": "09AAMCS1842H1Z4", "inv": "SPI/26-27/1249", "date": "2026-11-09", "type": "INV", "taxable": 153000, "igst": 0, "cgst": 13770, "sgst": 13770}, {"id": "PR-026", "gstin": "09AAKCS4729Q1ZF", "vgstin": "32AAJFM2289C1ZH", "inv": "MST/1447", "date": "2026-11-04", "type": "INV", "taxable": 249000, "igst": 12450, "cgst": 0, "sgst": 0}, {"id": "PR-027", "gstin": "09AAKCS4729Q1ZF", "vgstin": "09AAPFP7713K1ZL", "inv": "PRL-0911", "date": "2026-11-24", "type": "INV", "taxable": 40000, "igst": 0, "cgst": 3600, "sgst": 3600}, {"id": "PR-028", "gstin": "09AAKCS4729Q1ZF", "vgstin": "29AAICB9051L1Z5", "inv": "BC-INV-77805", "date": "2026-11-13", "type": "INV", "taxable": 60000, "igst": 10800, "cgst": 0, "sgst": 0}, {"id": "PR-029", "gstin": "27AAKCS4729Q1ZH", "vgstin": "27AADCD5317M1ZH", "inv": "DOF/2611/0385", "date": "2026-11-19", "type": "INV", "taxable": 72000, "igst": 0, "cgst": 1800, "sgst": 1800}, {"id": "PR-030", "gstin": "27AAKCS4729Q1ZH", "vgstin": "32AAJFM2289C1ZH", "inv": "MST/1448", "date": "2026-11-01", "type": "INV", "taxable": 135000, "igst": 6750, "cgst": 0, "sgst": 0}, {"id": "PR-031", "gstin": "27AAKCS4729Q1ZH", "vgstin": "29AAICB9051L1Z5", "inv": "BC-INV-77806", "date": "2026-11-06", "type": "INV", "taxable": 330000, "igst": 59400, "cgst": 0, "sgst": 0}, {"id": "PR-032", "gstin": "27AAKCS4729Q1ZH", "vgstin": "27AAGCB3185N1Z8", "inv": "BLM/26/1005", "date": "2026-11-25", "type": "INV", "taxable": 231000, "igst": 0, "cgst": 20790, "sgst": 20790}, {"id": "PR-033", "gstin": "27AAKCS4729Q1ZH", "vgstin": "24AAECC7720F1ZZ", "inv": "CC/MH/2308", "date": "2026-11-21", "type": "INV", "taxable": 128000, "igst": 23040, "cgst": 0, "sgst": 0}, {"id": "PR-034", "gstin": "27AAKCS4729Q1ZH", "vgstin": "27AADCD5317M1ZH", "inv": "DOF/2611/0388", "date": "2026-11-05", "type": "INV", "taxable": 387000, "igst": 0, "cgst": 9675, "sgst": 9675}, {"id": "PR-035", "gstin": "27AAKCS4729Q1ZH", "vgstin": "32AAJFM2289C1ZH", "inv": "MST/1451", "date": "2026-11-23", "type": "INV", "taxable": 945000, "igst": 47250, "cgst": 0, "sgst": 0}, {"id": "PR-036", "gstin": "27AAKCS4729Q1ZH", "vgstin": "29AAICB9051L1Z5", "inv": "BC-INV-77810", "date": "2026-11-22", "type": "INV", "taxable": 76000, "igst": 13680, "cgst": 0, "sgst": 0}, {"id": "PR-037", "gstin": "27AAKCS4729Q1ZH", "vgstin": "27AAGCB3185N1Z8", "inv": "BLM/26/1008", "date": "2026-11-27", "type": "INV", "taxable": 22000, "igst": 0, "cgst": 1980, "sgst": 1980}, {"id": "PR-038", "gstin": "27AAKCS4729Q1ZH", "vgstin": "24AAECC7720F1ZZ", "inv": "CC/MH/2311", "date": "2026-11-09", "type": "INV", "taxable": 141000, "igst": 25380, "cgst": 0, "sgst": 0}, {"id": "PR-039", "gstin": "27AAKCS4729Q1ZH", "vgstin": "27AADCD5317M1ZH", "inv": "DOF/2611/0392", "date": "2026-11-27", "type": "INV", "taxable": 630000, "igst": 0, "cgst": 15750, "sgst": 15750}, {"id": "PR-040", "gstin": "29AAKCS4729Q1ZD", "vgstin": "32AAJFM2289C1ZH", "inv": "MST/1454", "date": "2026-11-08", "type": "INV", "taxable": 510000, "igst": 25500, "cgst": 0, "sgst": 0}, {"id": "PR-041", "gstin": "29AAKCS4729Q1ZD", "vgstin": "29AAICB9051L1Z5", "inv": "BC-INV-77812", "date": "2026-11-18", "type": "INV", "taxable": 69000, "igst": 0, "cgst": 6210, "sgst": 6210}, {"id": "PR-042", "gstin": "29AAKCS4729Q1ZD", "vgstin": "24AAECC7720F1ZZ", "inv": "CC/KA/2316", "date": "2026-11-17", "type": "INV", "taxable": 440000, "igst": 79200, "cgst": 0, "sgst": 0}, {"id": "PR-043", "gstin": "29AAKCS4729Q1ZD", "vgstin": "27AADCD5317M1ZH", "inv": "DOF/2611/0394", "date": "2026-11-11", "type": "INV", "taxable": 810000, "igst": 40500, "cgst": 0, "sgst": 0}, {"id": "PR-044", "gstin": "29AAKCS4729Q1ZD", "vgstin": "32AAJFM2289C1ZH", "inv": "MST/1458", "date": "2026-11-13", "type": "INV", "taxable": 540000, "igst": 27000, "cgst": 0, "sgst": 0}, {"id": "PR-045", "gstin": "29AAKCS4729Q1ZD", "vgstin": "29AAICB9051L1Z5", "inv": "BC-INV-77813", "date": "2026-11-17", "type": "INV", "taxable": 117000, "igst": 0, "cgst": 10530, "sgst": 10530}, {"id": "PR-046", "gstin": "29AAKCS4729Q1ZD", "vgstin": "24AAECC7720F1ZZ", "inv": "CC/KA/2322", "date": "2026-11-05", "type": "INV", "taxable": 80000, "igst": 14400, "cgst": 0, "sgst": 0}, {"id": "PR-047", "gstin": "29AAKCS4729Q1ZD", "vgstin": "27AADCD5317M1ZH", "inv": "DOF/2611/0399", "date": "2026-11-16", "type": "INV", "taxable": 774000, "igst": 38700, "cgst": 0, "sgst": 0}], "ims": [{"id": "IMS-001", "gstin": "09AAKCS4729Q1ZF", "vgstin": "09AAMCS1842H1Z4", "inv": "SPI-26-27-1183", "date": "2026-11-03", "type": "INV", "taxable": 640000, "igst": 0, "cgst": 57600, "sgst": 57600}, {"id": "IMS-002", "gstin": "09AAKCS4729Q1ZF", "vgstin": "09AAMCS1842H1Z4", "inv": "SPI/26-27/1201", "date": "2026-11-14", "type": "INV", "taxable": 412500, "igst": 0, "cgst": 37125, "sgst": 37125}, {"id": "IMS-003", "gstin": "09AAKCS4729Q1ZF", "vgstin": "09AAPFP7713K1ZL", "inv": "PRL-0891", "date": "2026-11-21", "type": "INV", "taxable": 84000, "igst": 0, "cgst": 7560, "sgst": 7560}, {"id": "IMS-004", "gstin": "09AAKCS4729Q1ZF", "vgstin": "09BQRPS4427J1Z2", "inv": "PMS/112", "date": "2026-11-11", "type": "INV", "taxable": 58000, "igst": 0, "cgst": 5220, "sgst": 5220}, {"id": "IMS-005", "gstin": "09AAKCS4729Q1ZF", "vgstin": "09AAFCG2654D1ZR", "inv": "GP2611-045", "date": "2026-11-18", "type": "INV", "taxable": 275000, "igst": 49500, "cgst": 0, "sgst": 0}, {"id": "IMS-006", "gstin": "09AAKCS4729Q1ZF", "vgstin": "09AAFCG2654D1ZR", "inv": "GP2611-052", "date": "2026-11-27", "type": "INV", "taxable": 98000, "igst": 0, "cgst": 8820, "sgst": 8820}, {"id": "IMS-007", "gstin": "29AAKCS4729Q1ZD", "vgstin": "27AADCD5317M1ZH", "inv": "DOF/2611/0347", "date": "2026-11-15", "type": "INV", "taxable": 1960000, "igst": 98000, "cgst": 0, "sgst": 0}, {"id": "IMS-008", "gstin": "27AAKCS4729Q1ZH", "vgstin": "27AADCD5317M1ZH", "inv": "DOF-2611-362", "date": "2026-11-25", "type": "INV", "taxable": 1520000, "igst": 0, "cgst": 38000, "sgst": 38000}, {"id": "IMS-009", "gstin": "27AAKCS4729Q1ZH", "vgstin": "27AADCD5317M1ZH", "inv": "DOF/CN/0042", "date": "2026-11-28", "type": "CRN", "taxable": 120000, "igst": 0, "cgst": 3000, "sgst": 3000}, {"id": "IMS-010", "gstin": "27AAKCS4729Q1ZH", "vgstin": "24AAECC7720F1ZZ", "inv": "CC/MH/2291", "date": "2026-11-13", "type": "INV", "taxable": 186000, "igst": 33480, "cgst": 0, "sgst": 0}, {"id": "IMS-011", "gstin": "27AAKCS4729Q1ZH", "vgstin": "27AAGCB3185N1Z8", "inv": "BLM/26/0954", "date": "2026-11-23", "type": "INV", "taxable": 280000, "igst": 0, "cgst": 25200, "sgst": 25200}, {"id": "IMS-012", "gstin": "27AAKCS4729Q1ZH", "vgstin": "27AAGCB3185N1Z8", "inv": "BLM/26/0977", "date": "2026-11-29", "type": "INV", "taxable": 390000, "igst": 0, "cgst": 35100, "sgst": 35100}, {"id": "IMS-013", "gstin": "09AAKCS4729Q1ZF", "vgstin": "09AAMCS1842H1Z4", "inv": "SPI/26-27/1243", "date": "2026-11-10", "type": "INV", "taxable": 72000, "igst": 0, "cgst": 6480, "sgst": 6480}, {"id": "IMS-014", "gstin": "09AAKCS4729Q1ZF", "vgstin": "32AAJFM2289C1ZH", "inv": "MST/1442", "date": "2026-11-23", "type": "INV", "taxable": 1215000, "igst": 60750, "cgst": 0, "sgst": 0}, {"id": "IMS-015", "gstin": "09AAKCS4729Q1ZF", "vgstin": "09AAPFP7713K1ZL", "inv": "PRL-0905", "date": "2026-11-21", "type": "INV", "taxable": 22000, "igst": 0, "cgst": 1980, "sgst": 1980}, {"id": "IMS-016", "gstin": "09AAKCS4729Q1ZF", "vgstin": "29AAICB9051L1Z5", "inv": "BC-INV-77802", "date": "2026-11-12", "type": "INV", "taxable": 205000, "igst": 36900, "cgst": 0, "sgst": 0}, {"id": "IMS-017", "gstin": "09AAKCS4729Q1ZF", "vgstin": "09BQRPS4427J1Z2", "inv": "PMS/126", "date": "2026-11-28", "type": "INV", "taxable": 300000, "igst": 0, "cgst": 27000, "sgst": 27000}, {"id": "IMS-018", "gstin": "09AAKCS4729Q1ZF", "vgstin": "24AAECC7720F1ZZ", "inv": "CC/UP/2303", "date": "2026-11-19", "type": "INV", "taxable": 77000, "igst": 13860, "cgst": 0, "sgst": 0}, {"id": "IMS-019", "gstin": "09AAKCS4729Q1ZF", "vgstin": "09AAFCG2654D1ZR", "inv": "GP2611-064", "date": "2026-11-18", "type": "INV", "taxable": 335000, "igst": 0, "cgst": 30150, "sgst": 30150}, {"id": "IMS-020", "gstin": "09AAKCS4729Q1ZF", "vgstin": "09AAMCS1842H1Z4", "inv": "SPI/26-27/1249", "date": "2026-11-09", "type": "INV", "taxable": 153000, "igst": 0, "cgst": 13770, "sgst": 13770}, {"id": "IMS-021", "gstin": "09AAKCS4729Q1ZF", "vgstin": "32AAJFM2289C1ZH", "inv": "MST/1447", "date": "2026-11-04", "type": "INV", "taxable": 249000, "igst": 12450, "cgst": 0, "sgst": 0}, {"id": "IMS-022", "gstin": "09AAKCS4729Q1ZF", "vgstin": "09AAPFP7713K1ZL", "inv": "PRL-0911", "date": "2026-11-24", "type": "INV", "taxable": 40000, "igst": 0, "cgst": 3600, "sgst": 3600}, {"id": "IMS-023", "gstin": "09AAKCS4729Q1ZF", "vgstin": "29AAICB9051L1Z5", "inv": "BC-INV-77805", "date": "2026-11-13", "type": "INV", "taxable": 60000, "igst": 10800, "cgst": 0, "sgst": 0}, {"id": "IMS-024", "gstin": "27AAKCS4729Q1ZH", "vgstin": "27AADCD5317M1ZH", "inv": "DOF/2611/0385", "date": "2026-11-19", "type": "INV", "taxable": 72000, "igst": 0, "cgst": 1800, "sgst": 1800}, {"id": "IMS-025", "gstin": "27AAKCS4729Q1ZH", "vgstin": "32AAJFM2289C1ZH", "inv": "MST/1448", "date": "2026-11-01", "type": "INV", "taxable": 135000, "igst": 6750, "cgst": 0, "sgst": 0}, {"id": "IMS-026", "gstin": "27AAKCS4729Q1ZH", "vgstin": "29AAICB9051L1Z5", "inv": "BC-INV-77806", "date": "2026-11-06", "type": "INV", "taxable": 330000, "igst": 59400, "cgst": 0, "sgst": 0}, {"id": "IMS-027", "gstin": "27AAKCS4729Q1ZH", "vgstin": "27AAGCB3185N1Z8", "inv": "BLM/26/1005", "date": "2026-11-25", "type": "INV", "taxable": 231000, "igst": 0, "cgst": 20790, "sgst": 20790}, {"id": "IMS-028", "gstin": "27AAKCS4729Q1ZH", "vgstin": "24AAECC7720F1ZZ", "inv": "CC/MH/2308", "date": "2026-11-21", "type": "INV", "taxable": 128000, "igst": 23040, "cgst": 0, "sgst": 0}, {"id": "IMS-029", "gstin": "27AAKCS4729Q1ZH", "vgstin": "27AADCD5317M1ZH", "inv": "DOF/2611/0388", "date": "2026-11-05", "type": "INV", "taxable": 387000, "igst": 0, "cgst": 9675, "sgst": 9675}, {"id": "IMS-030", "gstin": "27AAKCS4729Q1ZH", "vgstin": "32AAJFM2289C1ZH", "inv": "MST/1451", "date": "2026-11-23", "type": "INV", "taxable": 945000, "igst": 47250, "cgst": 0, "sgst": 0}, {"id": "IMS-031", "gstin": "27AAKCS4729Q1ZH", "vgstin": "29AAICB9051L1Z5", "inv": "BC-INV-77810", "date": "2026-11-22", "type": "INV", "taxable": 76000, "igst": 13680, "cgst": 0, "sgst": 0}, {"id": "IMS-032", "gstin": "27AAKCS4729Q1ZH", "vgstin": "27AAGCB3185N1Z8", "inv": "BLM/26/1008", "date": "2026-11-27", "type": "INV", "taxable": 22000, "igst": 0, "cgst": 1980, "sgst": 1980}, {"id": "IMS-033", "gstin": "27AAKCS4729Q1ZH", "vgstin": "24AAECC7720F1ZZ", "inv": "CC/MH/2311", "date": "2026-11-09", "type": "INV", "taxable": 141000, "igst": 25380, "cgst": 0, "sgst": 0}, {"id": "IMS-034", "gstin": "27AAKCS4729Q1ZH", "vgstin": "27AADCD5317M1ZH", "inv": "DOF/2611/0392", "date": "2026-11-27", "type": "INV", "taxable": 630000, "igst": 0, "cgst": 15750, "sgst": 15750}, {"id": "IMS-035", "gstin": "29AAKCS4729Q1ZD", "vgstin": "32AAJFM2289C1ZH", "inv": "MST/1454", "date": "2026-11-08", "type": "INV", "taxable": 510000, "igst": 25500, "cgst": 0, "sgst": 0}, {"id": "IMS-036", "gstin": "29AAKCS4729Q1ZD", "vgstin": "29AAICB9051L1Z5", "inv": "BC-INV-77812", "date": "2026-11-18", "type": "INV", "taxable": 69000, "igst": 0, "cgst": 6210, "sgst": 6210}, {"id": "IMS-037", "gstin": "29AAKCS4729Q1ZD", "vgstin": "24AAECC7720F1ZZ", "inv": "CC/KA/2316", "date": "2026-11-17", "type": "INV", "taxable": 440000, "igst": 79200, "cgst": 0, "sgst": 0}, {"id": "IMS-038", "gstin": "29AAKCS4729Q1ZD", "vgstin": "27AADCD5317M1ZH", "inv": "DOF/2611/0394", "date": "2026-11-11", "type": "INV", "taxable": 810000, "igst": 40500, "cgst": 0, "sgst": 0}, {"id": "IMS-039", "gstin": "29AAKCS4729Q1ZD", "vgstin": "32AAJFM2289C1ZH", "inv": "MST/1458", "date": "2026-11-13", "type": "INV", "taxable": 540000, "igst": 27000, "cgst": 0, "sgst": 0}, {"id": "IMS-040", "gstin": "29AAKCS4729Q1ZD", "vgstin": "29AAICB9051L1Z5", "inv": "BC-INV-77813", "date": "2026-11-17", "type": "INV", "taxable": 117000, "igst": 0, "cgst": 10530, "sgst": 10530}, {"id": "IMS-041", "gstin": "29AAKCS4729Q1ZD", "vgstin": "24AAECC7720F1ZZ", "inv": "CC/KA/2322", "date": "2026-11-05", "type": "INV", "taxable": 80000, "igst": 14400, "cgst": 0, "sgst": 0}, {"id": "IMS-042", "gstin": "29AAKCS4729Q1ZD", "vgstin": "27AADCD5317M1ZH", "inv": "DOF/2611/0399", "date": "2026-11-16", "type": "INV", "taxable": 774000, "igst": 38700, "cgst": 0, "sgst": 0}], "grn": [{"gstin": "09AAKCS4729Q1ZF", "vgstin": "09AAFCG2654D1ZR", "inv": "GP2611-052", "grn": "GRN-5531", "date": "2026-11-28"}]};
+/* IMS Action Assistant: reconciliation engine (purchase register vs IMS). */
+const Engine = (() => {
+  const CP = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  const gstinOk = g => {
+    g = String(g || "").toUpperCase();
+    if (!/^[0-9]{2}[A-Z0-9]{13}$/.test(g)) return false;
+    let f = 2, t = 0;
+    for (let i = 13; i >= 0; i--) { const d = f * CP.indexOf(g[i]); f = f === 2 ? 1 : 2; t += Math.floor(d / 36) + d % 36; }
+    return CP[(36 - t % 36) % 36] === g[14];
+  };
+  const stripZeros = t => t.replace(/^0+(?=\d)/, "");
+  const norm = s => String(s || "").toUpperCase().replace(/([A-Z])(\d)/g, "$1 $2").replace(/(\d)([A-Z])/g, "$1 $2")
+    .split(/[^A-Z0-9]+/).filter(Boolean).map(t => /^\d+$/.test(t) ? stripZeros(t) : t).join("|");
+  const digits = s => stripZeros(String(s || "").replace(/\D/g, "") || "0");
+  const tax = r => (+r.igst || 0) + (+r.cgst || 0) + (+r.sgst || 0);
+  const pan = g => String(g).slice(2, 12);
+  const sign = r => r.type === "CRN" ? -1 : 1;
+
+  function run(data, opt = {}) {
+    const tol = opt.tol ?? 1;
+    const V = {}; (data.vendors || []).forEach(v => V[v.gstin] = v);
+    const G = {}; (data.grn || []).forEach(x => G[[x.gstin, x.vgstin, norm(x.inv)].join("~")] = x);
+    const items = [], used = new Set();
+    const ims = data.ims || [];
+    const kFull = r => [r.gstin, r.vgstin, r.type, norm(r.inv)].join("~");
+    const byKey = {}, byDigits = {};
+    ims.forEach(r => {
+      (byKey[kFull(r)] ||= []).push(r);
+      (byDigits[[r.gstin, r.vgstin, r.type, digits(r.inv)].join("~")] ||= []).push(r);
+    });
+    const take = list => (list || []).find(r => !used.has(r.id));
+    const firstBook = {};
+    const vname = (g, fallback) => (V[g] && V[g].name) || fallback || "Unknown vendor";
+
+    for (const b of data.books || []) {
+      const key = kFull(b);
+      const base = { gstin: b.gstin, vgstin: b.vgstin, type: b.type, inv: b.inv, date: b.date,
+        taxable: +b.taxable, tax: tax(b), bookId: b.id, vname: vname(b.vgstin, b.vname) };
+      if (firstBook[key]) {
+        items.push({ ...base, id: b.id, status: "DUP_BOOKS", dupOf: firstBook[key], imsId: null });
+        continue;
+      }
+      firstBook[key] = b.id;
+      let m = take(byKey[key]), how = "exact";
+      if (m && m.inv.trim().toUpperCase() !== b.inv.trim().toUpperCase()) how = "format";
+      if (!m) {
+        const c = take(byDigits[[b.gstin, b.vgstin, b.type, digits(b.inv)].join("~")]);
+        if (c && Math.abs(tax(c) - tax(b)) <= tol) { m = c; how = "format"; }
+      }
+      if (!m && !gstinOk(b.vgstin)) {
+        const c = ims.find(r => !used.has(r.id) && r.gstin === b.gstin && r.type === b.type &&
+          norm(r.inv) === norm(b.inv) && Math.abs(tax(r) - tax(b)) <= tol);
+        if (c) { m = c; how = "typo"; }
+      }
+      if (m) {
+        used.add(m.id);
+        const it = { ...base, id: b.id, imsId: m.id, invIms: m.inv, dateIms: m.date, taxableIms: +m.taxable,
+          taxIms: tax(m), vgstinIms: m.vgstin, vname: vname(m.vgstin, vname(b.vgstin, b.vname)) };
+        const headDiff = ((+b.igst || 0) > 0) !== ((+m.igst || 0) > 0);
+        const dt = tax(m) - tax(b), dv = (+m.taxable) - (+b.taxable);
+        if (how === "typo") it.status = "GSTIN_TYPO";
+        else if (headDiff) it.status = "TAX_HEAD";
+        else if (Math.abs(dt) <= tol && Math.abs(dv) <= Math.max(tol, 1)) {
+          it.status = b.type === "CRN" ? "CN_MATCH" : how === "format" ? "MATCH_FMT" : m.date !== b.date ? "MATCH_DATE" : "MATCH";
+        } else it.status = dt < 0 ? "LESS_TAX" : "MORE_TAX";
+        items.push(it);
+        continue;
+      }
+      const other = ims.find(r => !used.has(r.id) && r.gstin !== b.gstin && pan(r.gstin) === pan(b.gstin) &&
+        r.vgstin === b.vgstin && r.type === b.type && norm(r.inv) === norm(b.inv));
+      if (other) {
+        used.add(other.id);
+        items.push({ ...base, id: b.id, status: "OTHER_GSTIN_BOOK", imsId: null, otherGstin: other.gstin });
+        items.push({ gstin: other.gstin, vgstin: other.vgstin, type: other.type, inv: other.inv, date: other.date,
+          taxable: 0, tax: 0, taxableIms: +other.taxable, taxIms: tax(other), invIms: other.inv, dateIms: other.date,
+          id: other.id, imsId: other.id, bookId: null, vname: vname(other.vgstin, other.vname), status: "OTHER_GSTIN_IMS", otherGstin: b.gstin });
+        continue;
+      }
+      const v = V[b.vgstin];
+      const status = !v ? "MISSING_UNKNOWN" : v.status === "Cancelled" ? "VENDOR_CANCELLED" : v.gstr1 === "not_filed" ? "MISSING_NOT_FILED" : "MISSING_FILED";
+      items.push({ ...base, id: b.id, status, imsId: null });
+    }
+    for (const r of ims) {
+      if (used.has(r.id)) continue;
+      const grn = G[[r.gstin, r.vgstin, norm(r.inv)].join("~")];
+      items.push({ gstin: r.gstin, vgstin: r.vgstin, type: r.type, inv: r.inv, date: r.date, taxable: 0, tax: 0,
+        taxableIms: +r.taxable, taxIms: tax(r), invIms: r.inv, dateIms: r.date, id: r.id, imsId: r.id, bookId: null,
+        vname: vname(r.vgstin, r.vname), grn: grn || null,
+        status: r.type === "CRN" ? "CN_NOT_IN_BOOKS" : grn ? "NOT_IN_BOOKS_GRN" : "NOT_IN_BOOKS" });
+    }
+    items.forEach(it => Object.assign(it, RULES[it.status](it, V)));
+    return items;
+  }
+
+  const SUGGEST = { accept: "Accept", pending: "Keep pending", reject: "Reject", remind: "Remind vendor", hold: "Hold payment", fix: "Fix books" };
+  const RULES = {
+    MATCH: it => ({ label: "Matched", tone: "ok", suggest: "accept", atRisk: 0, wrong: 0, reason: "Same invoice and the same tax in your books and in IMS." }),
+    MATCH_FMT: it => ({ label: "Matched", tone: "ok", suggest: "accept", atRisk: 0, wrong: 0,
+      reason: `Same invoice, written differently: ${it.inv} in your books, ${it.invIms} in IMS. Amounts agree.` }),
+    MATCH_DATE: it => ({ label: "Matched", tone: "ok", suggest: "accept", atRisk: 0, wrong: 0,
+      reason: `Amounts agree. The dates differ: ${fmtDate(it.date)} in your books, ${fmtDate(it.dateIms)} in IMS.` }),
+    CN_MATCH: it => ({ label: "Credit note matched", tone: "ok", suggest: "accept", atRisk: 0, wrong: 0,
+      reason: `Matches the credit note in your books. Accepting reduces ITC by ${rs(it.taxIms)}; declare that amount as the reversal.` }),
+    LESS_TAX: it => ({ label: "IMS shows less tax", tone: "review", suggest: "accept", atRisk: it.tax - it.taxIms, wrong: 0,
+      reason: `IMS shows ${rs(it.taxIms)} of tax, your books ${rs(it.tax)}. Accept to claim ${rs(it.taxIms)} now, and ask the vendor to report the ${rs(it.tax - it.taxIms)} difference.` }),
+    MORE_TAX: it => ({ label: "IMS shows more tax", tone: "review", suggest: "pending", atRisk: it.tax, wrong: it.taxIms - it.tax,
+      reason: `IMS shows ${rs(it.taxIms)} of tax, your books ${rs(it.tax)}. Check for a price change you haven't booked. If the vendor is wrong, ask them to correct it through GSTR-1A or an amendment in their next GSTR-1.` }),
+    TAX_HEAD: it => ({ label: "Wrong tax type", tone: "review", suggest: "pending", atRisk: it.tax, wrong: it.taxIms,
+      reason: it.gstin.slice(0, 2) === it.vgstin.slice(0, 2)
+        ? `The vendor charged IGST on a supply within ${stateOf(it.gstin)}; it should be CGST and SGST. Ask them to correct it before you accept.`
+        : "The vendor charged CGST and SGST on a supply between states; it should be IGST. Ask them to correct it before you accept." }),
+    GSTIN_TYPO: it => ({ label: "GSTIN typo in books", tone: "review", suggest: "accept", atRisk: 0, wrong: 0,
+      reason: `Your books have the vendor as ${it.vgstin}, which fails the GSTIN check digit. IMS has ${it.vgstinIms}. Same invoice and amounts: accept, then correct the vendor master.` }),
+    NOT_IN_BOOKS_GRN: it => ({ label: "Not booked yet", tone: "review", suggest: "accept", atRisk: 0, wrong: 0,
+      reason: `Not in your purchase register, but goods were received (${it.grn.grn}, ${fmtDate(it.grn.date)}). Book the invoice before filing GSTR-3B, then accept.` }),
+    NOT_IN_BOOKS: it => ({ label: "Not in your books", tone: "risk", suggest: "pending", atRisk: 0, wrong: it.taxIms,
+      reason: (CTX.grnChecked ? "Not in your purchase register, and no purchase order or goods receipt was found. "
+        : "Not in your purchase register. Check for a purchase order or goods receipt. ")
+        + "Confirm with the team, and reject with a remark if it wasn't ordered. Left alone, it is deemed accepted." }),
+    CN_NOT_IN_BOOKS: it => ({ label: "Credit note not in books", tone: "review", suggest: "pending", atRisk: 0, wrong: 0,
+      reason: "A credit note you haven't booked. Book it and accept, or reject it if you didn't agree to it. Credit notes can stay pending for one tax period only." }),
+    OTHER_GSTIN_IMS: it => ({ label: "Not for this GSTIN", tone: "risk", suggest: "reject", atRisk: 0, wrong: it.taxIms,
+      reason: `Booked by your ${stateOf(it.otherGstin)} GSTIN, but the vendor reported it here. Reject it with a remark so the vendor amends the recipient GSTIN.` }),
+    OTHER_GSTIN_BOOK: it => ({ label: "Sent to other GSTIN", tone: "risk", suggest: "remind", atRisk: it.tax, wrong: 0,
+      reason: `The vendor reported this invoice to your ${stateOf(it.otherGstin)} GSTIN. Ask them to amend the recipient GSTIN in their next GSTR-1 (GSTR-1A can't change it); there's no ITC here until then.` }),
+    MISSING_NOT_FILED: it => ({ label: "Vendor hasn't filed", tone: "risk", suggest: "remind", atRisk: it.tax, wrong: 0,
+      reason: `The vendor hasn't filed GSTR-1 for ${CTX.period} (due ${CTX.due}). No ITC until the invoice shows in GSTR-2B.` }),
+    MISSING_UNKNOWN: it => ({ label: "Not in IMS", tone: "risk", suggest: "remind", atRisk: it.tax, wrong: 0,
+      reason: `Not in IMS. Check whether the vendor has filed GSTR-1 for ${CTX.period}; there's no ITC until the invoice shows in GSTR-2B.` }),
+    MISSING_FILED: (it, V) => ({ label: "Left out by vendor", tone: "risk", suggest: "remind", atRisk: it.tax, wrong: 0,
+      reason: `The vendor filed GSTR-1${V[it.vgstin] && V[it.vgstin].filed_on ? " on " + fmtDate(V[it.vgstin].filed_on) : ""} without this invoice. Ask them to add it through GSTR-1A before they file GSTR-3B, or in their next GSTR-1.` }),
+    VENDOR_CANCELLED: (it, V) => {
+      const c = V[it.vgstin] && V[it.vgstin].cancelled_from, before = c && c <= it.date;
+      return { label: "Vendor GSTIN cancelled", tone: "risk", suggest: "hold", atRisk: it.tax, wrong: 0,
+        reason: `The vendor's GSTIN was cancelled${c ? " from " + fmtDate(c) : ""}${before ? ", before this invoice" : ""}. ITC is unlikely; hold the GST part of the payment and escalate.` };
+    },
+    DUP_BOOKS: it => ({ label: "Booked twice", tone: "review", suggest: "fix", atRisk: 0, wrong: 0,
+      reason: `Also booked as ${it.dupOf}. Remove one entry so the ITC isn't counted twice.` })
+  };
+  let CTX = { states: {}, period: "this month", due: "the 11th", grnChecked: true };
+  const stateOf = g => CTX.states[g] || ("GSTIN " + String(g).slice(0, 2));
+  const rs = n => "\u20b9" + Math.round(n).toLocaleString("en-IN");
+  const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const fmtDate = s => { const [y, m, d] = String(s).split("-").map(Number); return d ? `${d} ${MON[m - 1]}` : String(s); };
+  return { run, gstinOk, norm, digits, tax, sign, SUGGEST, rs, fmtDate, setContext: c => Object.assign(CTX, c) };
+})();
+if (typeof module !== "undefined") module.exports = Engine;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const SN = { "01": "Jammu and Kashmir", "02": "Himachal Pradesh", "03": "Punjab", "04": "Chandigarh", "05": "Uttarakhand", "06": "Haryana", "07": "Delhi", "08": "Rajasthan", "09": "Uttar Pradesh", "10": "Bihar", "11": "Sikkim", "12": "Arunachal Pradesh", "13": "Nagaland", "14": "Manipur", "15": "Mizoram", "16": "Tripura", "17": "Meghalaya", "18": "Assam", "19": "West Bengal", "20": "Jharkhand", "21": "Odisha", "22": "Chhattisgarh", "23": "Madhya Pradesh", "24": "Gujarat", "26": "Dadra and Nagar Haveli and Daman and Diu", "27": "Maharashtra", "29": "Karnataka", "30": "Goa", "31": "Lakshadweep", "32": "Kerala", "33": "Tamil Nadu", "34": "Puducherry", "35": "Andaman and Nicobar Islands", "36": "Telangana", "37": "Andhra Pradesh", "38": "Ladakh" };
+const MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const MS = MON.map(m => m.slice(0, 3));
+const pad = n => String(n).padStart(2, "0");
+const ymd = s => String(s).split("-").map(Number);
+const nextDate = (p, day) => { let [y, m] = ymd(p); m++; if (m > 12) { m = 1; y++; } return `${y}-${pad(m)}-${pad(day)}`; };
+const dayNum = s => { const [y, m, d] = ymd(s); return Date.UTC(y, m - 1, d) / 864e5; };
+const dl = s => { const [y, m, d] = ymd(s); return `${d} ${MS[m - 1]}`; };
+const rs = n => (n < 0 ? "\u2212" : "") + "\u20b9" + Math.round(Math.abs(n)).toLocaleString("en-IN");
+const big = n => { const a = Math.abs(n); return a >= 1e7 ? "\u20b9" + (n / 1e7).toFixed(2) + " crore" : a >= 1e5 ? "\u20b9" + (n / 1e5).toFixed(2) + " lakh" : rs(n); };
+const ACT = { accept: "Accept", pending: "Pending", reject: "Reject" };
+const PAST = { accept: "Accepted", pending: "Kept pending", reject: "Rejected" };
+const TONE = { risk: 0, review: 1, ok: 2 };
+const VENDOR_SIDE = ["MISSING_FILED", "MISSING_NOT_FILED", "MISSING_UNKNOWN", "OTHER_GSTIN_BOOK", "LESS_TAX", "MORE_TAX", "TAX_HEAD", "VENDOR_CANCELLED"];
+let S, D, ITEMS = [], V = {}, BOOK = {}, IMSR = {}, HIST = [], opener = null, openVen = null;
+
+const fresh = () => ({ act: {}, sentAct: {}, done: {}, reminded: {}, sent: null, needRe: false, log: [] });
+function start(saved) {
+  S = Object.assign({ gstin: "all", tab: "inv", filter: "todo", q: "", demo: null, tol: 1, custom: null, pb: "", pi: "" }, fresh(), saved || {});
+  bind();
+  $("pb").value = S.pb; $("pi").value = S.pi;
+  load();
+  window.claude?.hot?.snapshot?.(() => S);
+}
+const stateName = g => { const c = (D.company.gstins || []).find(x => x.gstin === g); return (c && c.state) || SN[String(g).slice(0, 2)] || "GSTIN " + String(g).slice(0, 2); };
+function load() {
+  D = S.custom || DATA;
+  V = {}; (D.vendors || []).forEach(v => V[v.gstin] = v);
+  BOOK = {}; D.books.forEach(r => BOOK[r.id] = r);
+  IMSR = {}; D.ims.forEach(r => IMSR[r.id] = r);
+  const nm = MON[ymd(D.period)[1] - 1];
+  Engine.setContext({ states: Object.fromEntries(D.company.gstins.map(g => [g.gstin, stateName(g.gstin)])), period: nm, due: dl(nextDate(D.period, 11)), grnChecked: !S.custom });
+  ITEMS = Engine.run(D, { tol: Math.max(0, +S.tol || 0) });
+  const opts = [nextDate(D.period, 12), nextDate(D.period, 16)];
+  if (!opts.includes(S.demo)) S.demo = opts[0];
+  $("dd").innerHTML = opts.map((d, i) => `<option value="${d}">${dl(d)} ${ymd(d)[0]}, ${i ? "after" : "before"} draft GSTR-2B</option>`).join("");
+  $("dd").value = S.demo;
+  $("gs").innerHTML = `<option value="all">All GSTINs (${D.company.gstins.length})</option>` +
+    D.company.gstins.map(g => `<option value="${esc(g.gstin)}">${esc(stateName(g.gstin))}, ${esc(g.gstin)}</option>`).join("");
+  if (S.gstin !== "all" && !D.company.gstins.some(g => g.gstin === S.gstin)) S.gstin = "all";
+  $("gs").value = S.gstin; $("tol").value = S.tol;
+  const nb = D.books.length, nv = S.custom ? new Set(D.books.concat(D.ims).map(r => r.vgstin)).size : D.vendors.length;
+  $("sample").textContent = S.custom ? `Your pasted data: ${nb} purchase register rows and ${D.ims.length} IMS records across ${D.company.gstins.length} GSTIN${D.company.gstins.length > 1 ? "s" : ""}.`
+    : `Sample data: a made-up company, ${nv} vendors and ${nb} purchase register entries across ${D.company.gstins.length} GSTINs.`;
+  render();
+}
+const scope = () => ITEMS.filter(i => S.gstin === "all" || i.gstin === S.gstin);
+const fin = it => S.act[it.imsId] || "none";
+const isDone = it => it.imsId ? !!S.act[it.imsId] : !!S.done[it.id];
+const todo = it => it.tone !== "ok" && !isDone(it);
+const after2B = () => dayNum(S.demo) >= dayNum(nextDate(D.period, 14));
+const impact = it => it.atRisk + it.wrong;
+function log(m) {
+  const t = new Date();
+  S.log.unshift({ t: `${dl(S.demo)}, ${pad(t.getHours())}:${pad(t.getMinutes())}`, m });
+  S.log = S.log.slice(0, 200);
+}
+const push = () => { HIST.push(JSON.stringify({ act: S.act, done: S.done, reminded: S.reminded, log: S.log })); HIST = HIST.slice(-30); };
+const who = it => `${it.inv || it.invIms} (${it.vname})`;
+
+function render() {
+  const sc = scope();
+  renderSummary(sc);
+  for (const t of ["inv", "ven", "3b"]) { const on = S.tab === t; $("t-" + t).setAttribute("aria-selected", on); $("t-" + t).tabIndex = on ? 0 : -1; $("v-" + t).hidden = !on; }
+  if (S.tab === "inv") renderInv(sc); else if (S.tab === "ven") renderVen(sc); else render3b(sc);
+}
+
+function renderSummary(sc) {
+  const atRisk = sc.reduce((a, i) => a + i.atRisk, 0);
+  const wrong = sc.reduce((a, i) => a + (i.imsId && fin(i) !== "pending" && fin(i) !== "reject" ? i.wrong : 0), 0);
+  const books = sc.reduce((a, i) => a + (i.bookId && i.status !== "DUP_BOOKS" ? Engine.sign(i) * i.tax : 0), 0);
+  const d2 = nextDate(D.period, 14), nm = MON[ymd(D.period)[1] - 1];
+  $("kline").textContent = `${S.custom ? "Your company" : D.company.name}, tax period ${nm} ${ymd(D.period)[0]}, ${S.gstin === "all" ? "all GSTINs" : stateName(S.gstin) + " GSTIN"}`;
+  $("h1").innerHTML = `<span class="red">${big(atRisk)}</span> of ${nm} ITC is at risk`;
+  $("h1s").innerHTML = (wrong > 0
+    ? `Another <b class="red">${big(wrong)}</b> would be claimed wrongly if the flagged records are left alone, because untouched records are deemed accepted ${after2B() ? "in the draft GSTR-2B" : "when GSTR-2B is generated on " + dl(d2)}.`
+    : `No wrong claims left: every risky IMS record has a decision.`) + ` ITC in your books: ${big(books)}.`;
+  const st = [["Vendors file GSTR-1", nextDate(D.period, 11)], ["Draft GSTR-2B", d2], ["Your GSTR-3B due", nextDate(D.period, 20)]];
+  $("steps").innerHTML = st.map(([n, d]) => { const k = dayNum(d) - dayNum(S.demo);
+    return `<li><b class="g">${dl(d)}</b><span>${n}<span class="s">${k > 0 ? `in ${k} day${k > 1 ? "s" : ""}` : k === 0 ? "today" : "passed"}</span></span></li>`; }).join("");
+  $("dnote").textContent = after2B() ? "The draft GSTR-2B is out. Actions you take now need a GSTR-2B recompute before you file GSTR-3B." : "Actions taken before the 14th flow straight into the draft GSTR-2B.";
+  const ims = sc.filter(i => i.imsId), c = { accept: 0, pending: 0, reject: 0, none: 0 };
+  ims.forEach(i => c[fin(i)]++);
+  const tot = ims.length || 1, done = ims.length - c.none;
+  $("dect").innerHTML = `<b style="font:600 26px/1.1 'Space Grotesk',sans-serif">${done} of ${ims.length}</b> records have a decision`;
+  $("stk").innerHTML = [["accept", "ia"], ["pending", "ip"], ["reject", "ir"]].map(([k, cl]) => `<i class="${cl}" style="width:${c[k] / tot * 100}%"></i>`).join("");
+  $("decb").textContent = `${c.accept} accepted, ${c.pending} pending, ${c.reject} rejected, ${c.none} with no action`;
+  const sug = ims.filter(i => ["accept", "pending", "reject"].includes(i.suggest) && S.act[i.imsId] !== i.suggest).length;
+  const mat = ims.filter(i => i.tone === "ok" && S.act[i.imsId] !== "accept").length;
+  const unsent = Object.keys(IMSR).filter(id => (S.act[id] || null) !== (S.sentAct[id] || null)).length;
+  $("b-sug").textContent = `Apply all suggestions (${sug})`; $("b-sug").disabled = !sug;
+  $("b-mat").textContent = `Accept matched only (${mat})`; $("b-mat").disabled = !mat;
+  $("b-send").textContent = unsent ? `Send ${unsent} change${unsent > 1 ? "s" : ""} to IMS` : "Nothing new to send"; $("b-send").disabled = !unsent;
+  $("b-undo").disabled = !HIST.length;
+  $("sent").textContent = S.sent ? `Last sent to IMS ${S.sent}. Simulated: a live version would save actions through a GST Suvidha Provider's IMS API.` : "Nothing sent yet. Actions count only once they're saved to IMS.";
+}
+
+const FILTERS = [["todo", "To do", todo], ["exc", "All flags", i => i.tone !== "ok"], ["ok", "Matched", i => i.tone === "ok"], ["all", "All", () => true]];
+function renderInv(sc) {
+  $("chips").innerHTML = FILTERS.map(([k, n, f]) => `<button data-f="${k}" aria-pressed="${S.filter === k}">${n} (${sc.filter(f).length})</button>`).join("");
+  const f = FILTERS.find(x => x[0] === S.filter)[2], q = S.q.trim().toLowerCase();
+  const rows = sc.filter(f).filter(i => !q || [i.vname, i.inv, i.invIms, i.vgstin, i.label].join(" ").toLowerCase().includes(q))
+    .sort((a, b) => TONE[a.tone] - TONE[b.tone] || impact(b) - impact(a) || (b.tax || b.taxIms) - (a.tax || a.taxIms));
+  const d2 = dl(nextDate(D.period, 14));
+  $("rows").innerHTML = rows.length ? rows.map(it => `<tr>
+    <td><b>${esc(it.vname)}</b><span class="s g">${esc(it.vgstin)}</span>${S.gstin === "all" ? `<span class="s">To ${esc(stateName(it.gstin))}</span>` : ""}</td>
+    <td><span class="g">${esc(it.bookId ? it.inv : it.invIms)}</span><span class="s">${dl(it.date || it.dateIms)}${it.type === "CRN" ? ", credit note" : ""}</span>${it.bookId && it.imsId && it.invIms !== it.inv ? `<span class="s">IMS: <span class="g">${esc(it.invIms)}</span></span>` : ""}</td>
+    <td class="num">${it.bookId ? "Books " + rs(it.tax) : "Not in books"}<span class="s">${it.imsId ? "IMS " + rs(it.taxIms) : "Not in IMS"}</span></td>
+    <td><span class="pill ${it.tone}">${esc(it.label)}</span></td>
+    <td class="why"><b>${esc(Engine.SUGGEST[it.suggest])}</b><span class="s">${esc(it.reason)}</span></td>
+    <td class="act">${actCell(it, d2)}</td></tr>`).join("")
+    : `<tr><td colspan="6" class="empty">${S.filter === "todo" ? "Nothing left to do for this view. Check the GSTR-3B preview, then send your changes to IMS." : "No records match."}</td></tr>`;
+  $("logs").textContent = `Action log (${S.log.length})`;
+  $("log").innerHTML = S.log.map(e => `<li><span class="g">${esc(e.t)}</span>: ${esc(e.m)}</li>`).join("") || "<li>No actions yet.</li>";
+}
+function actCell(it, d2) {
+  if (it.imsId) {
+    const a = S.act[it.imsId];
+    return `<div class="seg" role="group" aria-label="IMS action for ${esc(who(it))}">${["accept", "pending", "reject"].map(k =>
+      `<button data-a="${k}" data-ims="${esc(it.imsId)}" class="${a === k ? "on " + k : ""}${it.suggest === k ? " sug" : ""}" aria-pressed="${a === k}"${it.suggest === k ? ' title="Suggested"' : ""}>${ACT[k]}</button>`).join("")}</div>
+      <span class="s">${a ? PAST[a] + " by you" : after2B() ? "No action: counted as accepted in the draft GSTR-2B" : "No action: deemed accepted on " + d2}</span>`;
+  }
+  const L = { remind: ["Draft reminder", "Reminded"], hold: ["Mark payment on hold", "Payment on hold"], fix: ["Mark as fixed", "Fixed in books"] }[it.suggest];
+  if (S.done[it.id]) return `<span class="done">\u2713 ${L[1]}</span><button class="lnk" data-undo="${esc(it.id)}">Undo</button>`;
+  if (it.suggest === "remind") return `<button data-ven="${esc(it.vgstin)}">Draft reminder</button>`;
+  if (it.suggest === "hold") return `<button data-done="${esc(it.id)}">${L[0]}</button><button class="lnk" data-ven="${esc(it.vgstin)}">Write to vendor</button>`;
+  return `<button data-done="${esc(it.id)}">${L[0]}</button>`;
+}
+
+function vendorList(sc) {
+  const m = {};
+  sc.forEach(i => { const k = i.vgstinIms || i.vgstin; (m[k] ||= { g: k, name: i.vname, items: [] }).items.push(i); });
+  return Object.values(m).map(v => ({ ...v, risk: v.items.reduce((a, i) => a + i.atRisk, 0), fix: v.items.filter(i => VENDOR_SIDE.includes(i.status)) }))
+    .sort((a, b) => b.risk - a.risk || b.fix.length - a.fix.length || a.name.localeCompare(b.name));
+}
+function renderVen(sc) {
+  const nm = MON[ymd(D.period)[1] - 1];
+  $("vh-f").textContent = `GSTR-1 for ${nm}`;
+  $("vrows").innerHTML = vendorList(sc).map(v => { const x = V[v.g] || {};
+    const f = x.status === "Cancelled" ? `<span class="red">GSTIN cancelled from ${dl(x.cancelled_from)}</span>` : x.gstr1 === "filed" ? `Filed ${dl(x.filed_on)}` : x.gstr1 === "not_filed" ? `<span class="red">Not filed</span>` : "Not known";
+    return `<tr><td><b>${esc(v.name)}</b><span class="s g">${esc(v.g)}</span>${x.what ? `<span class="s">${esc(x.what)}</span>` : ""}</td>
+      <td>${f}</td><td>${esc(x.on_time ? x.on_time + " months" : "Not known")}</td>
+      <td class="num">${v.risk ? `<b class="red">${rs(v.risk)}</b>` : rs(0)}</td>
+      <td>${v.fix.length ? `${v.fix.length} invoice${v.fix.length > 1 ? "s" : ""}` : "None"}</td>
+      <td>${v.fix.length ? (S.reminded[v.g] ? `<span class="done">\u2713 Reminded ${esc(S.reminded[v.g])}</span><button class="lnk" data-ven="${esc(v.g)}">View</button>` : `<button data-ven="${esc(v.g)}">Draft reminder</button>`) : '<span class="s">Nothing to chase</span>'}</td></tr>`; }).join("");
+}
+
+function sums(sc, mode) {
+  const t = { igst: 0, cgst: 0, sgst: 0, pend: 0, rej: 0 };
+  sc.filter(i => i.imsId).forEach(i => {
+    const r = IMSR[i.imsId], a = mode === "none" ? "none" : mode === "sug" ? i.suggest : fin(i), s = Engine.sign(r), tx = Engine.tax(r);
+    if (a === "accept" || a === "none") { t.igst += s * r.igst; t.cgst += s * r.cgst; t.sgst += s * r.sgst; }
+    else if (a === "pending") t.pend += s * tx; else if (a === "reject") t.rej += s * tx;
+  });
+  t.total = t.igst + t.cgst + t.sgst;
+  return t;
+}
+function render3b(sc) {
+  const none = sums(sc, "none"), sug = sums(sc, "sug"), mine = sums(sc, "mine");
+  const wrongAll = sc.reduce((a, i) => a + (i.imsId ? i.wrong : 0), 0), mx = Math.max(none.total, sug.total, mine.total, 1);
+  const bar = (n, v, note, cl) => `<div class="r"><span>${n}<span class="s">${note}</span></span><div><b class="g">${rs(v)}</b><div class="t"><i class="${cl}" style="width:${Math.max(0, v) / mx * 100}%"></i></div></div></div>`;
+  $("cmp").innerHTML = bar("If you file with no actions", none.total, `includes ${rs(wrongAll)} your books don't support`, "ir") +
+    bar("With the suggested actions", sug.total, "only credit your books or goods receipts support", "ia") +
+    bar("With your actions now", mine.total, "what GSTR-2B would carry today", "ip");
+  const rows = [["Flows to Table 4(A)(5)", mine.igst, mine.cgst, mine.sgst, mine.total]];
+  const heads = st => { const t = [0, 0, 0]; sc.filter(i => st(i)).forEach(i => { const r = BOOK[i.bookId]; if (r) { t[0] += r.igst; t[1] += r.cgst; t[2] += r.sgst; } }); return t; };
+  const miss = heads(i => ["MISSING_FILED", "MISSING_NOT_FILED", "MISSING_UNKNOWN", "OTHER_GSTIN_BOOK", "VENDOR_CANCELLED"].includes(i.status));
+  $("t3b").innerHTML = rows.map(r => `<tr><td><b>${r[0]}</b></td>${r.slice(1).map(v => `<td class="num">${rs(v)}</td>`).join("")}</tr>`).join("") +
+    `<tr><td>Kept pending, stays in IMS</td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num">${rs(mine.pend)}</td></tr>
+     <tr><td>Rejected, not claimable</td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num">${rs(mine.rej)}</td></tr>
+     <tr><td>In your books, not yet in IMS</td>${miss.map(v => `<td class="num">${rs(v)}</td>`).join("")}<td class="num">${rs(miss[0] + miss[1] + miss[2])}</td></tr>`;
+  $("re").innerHTML = after2B() && S.needRe ? `<div class="warn"><span><b>Recompute GSTR-2B before filing.</b> You sent actions after the draft was generated on ${dl(nextDate(D.period, 14))}.</span><button class="bp" id="b-re">Recompute GSTR-2B</button></div>`
+    : after2B() && S.sent && !S.needRe ? `<p class="s" style="padding-top:16px">GSTR-2B is up to date with the actions you sent.</p>` : "";
+}
+
+function message(g) {
+  const v = vendorList(ITEMS).find(x => x.g === g) || { name: "Vendor", items: [], fix: [] }, x = V[g] || {};
+  const nm = `${MON[ymd(D.period)[1] - 1]} ${ymd(D.period)[0]}`, co = S.custom ? "our company" : D.company.name;
+  const line = i => {
+    const head = `${i.inv || i.invIms} dated ${dl(i.date || i.dateIms)} ${ymd(i.date || i.dateIms)[0]}, GST ${rs(i.tax || i.taxIms)}`;
+    switch (i.status) {
+      case "OTHER_GSTIN_BOOK": return `${head}: your GSTR-1 shows it against our ${stateName(i.otherGstin)} GSTIN ${i.otherGstin}, but the supply was to our ${stateName(i.gstin)} GSTIN ${i.gstin}. Please amend the recipient GSTIN in your next GSTR-1 (GSTR-1A can't change it).`;
+      case "LESS_TAX": return `${head}: IMS shows GST of ${rs(i.taxIms)}. Please report the ${rs(i.tax - i.taxIms)} difference through GSTR-1A, or in your next GSTR-1 if you have already filed GSTR-3B.`;
+      case "MORE_TAX": return `${head}: IMS shows GST of ${rs(i.taxIms)}, more than your invoice to us. Please correct it through GSTR-1A, or by amending it in your next GSTR-1 if you have already filed GSTR-3B.`;
+      case "TAX_HEAD": return `${head}: tax charged as ${IMSR[i.imsId] && IMSR[i.imsId].igst ? "IGST" : "CGST and SGST"}, which looks wrong for this supply. Please correct the tax type.`;
+      case "VENDOR_CANCELLED": return `${head}: our records show your GSTIN as cancelled${x.cancelled_from ? " from " + dl(x.cancelled_from) + " " + ymd(x.cancelled_from)[0] : ""}. Please confirm your registration status.`;
+      case "MISSING_NOT_FILED": return `${head}: we don't see your GSTR-1 for ${nm} yet. Please file it with this invoice.`;
+      case "MISSING_UNKNOWN": return `${head}: not in our IMS yet. Please make sure it is in your GSTR-1 for ${nm}; if that is already filed, add it through GSTR-1A before you file GSTR-3B, or in your next GSTR-1.`;
+      default: return `${head}: not in our IMS. Please add it through GSTR-1A before you file GSTR-3B, or in your next GSTR-1.`;
+    }
+  };
+  const list = v.fix.length ? v.fix : v.items;
+  return { to: x.email || "", subject: `GST invoices to fix in IMS for ${nm}: ${co}`,
+    body: `Dear ${v.name} team,\n\nWe can't claim input tax credit on these invoices yet because of what shows in our GST Invoice Management System (IMS) for ${nm}:\n\n${list.map(i => "- " + line(i)).join("\n")}\n\nPlease make the changes and reply once done. We file GSTR-3B on ${dl(nextDate(D.period, 20))}, and we'll release the GST part of the payment once the invoices show correctly in IMS.\n\nRegards,\nAccounts Payable, ${co}` };
+}
+function openVendor(g, btn) {
+  opener = btn || document.activeElement; openVen = g;
+  const m = message(g);
+  $("mt").textContent = "Reminder to " + ((vendorList(ITEMS).find(x => x.g === g) || {}).name || "vendor");
+  $("mto").textContent = (m.to ? `To: ${m.to}. ` : "") + `Subject: ${m.subject}`;
+  $("msg").value = `Subject: ${m.subject}\n\n${m.body}`;
+  $("mmark").textContent = S.reminded[g] ? `Reminded ${S.reminded[g]}` : "Mark as reminded"; $("mmark").disabled = !!S.reminded[g];
+  $("mstat").textContent = "";
+  $("modal").hidden = false; $("mcopy").focus();
+}
+const closeModal = () => { $("modal").hidden = true; openVen = null; opener && opener.focus && opener.focus(); };
+
+async function copy(text, out) {
+  try { await navigator.clipboard.writeText(text); out.textContent = "Copied."; }
+  catch (e) { out.textContent = "Copy isn't allowed here: select the text and copy it yourself."; }
+}
+function csvActions() {
+  const rows = [["recipient_gstin", "supplier_gstin", "doc_type", "invoice_no", "invoice_date", "action", "remark"]];
+  ITEMS.filter(i => i.imsId && S.act[i.imsId]).forEach(i => { const r = IMSR[i.imsId];
+    rows.push([r.gstin, r.vgstin, r.type, r.inv, r.date, ACT[S.act[i.imsId]], S.act[i.imsId] === "accept" ? "" : i.label]); });
+  return rows.map(r => r.map(c => /[",\n]/.test(String(c)) ? `"${String(c).replace(/"/g, '""')}"` : c).join(",")).join("\n");
+}
+
+function parseCSV(txt, what) {
+  const out = [], rows = []; let row = [], cell = "", q = false;
+  for (let i = 0; i < txt.length; i++) { const ch = txt[i];
+    if (q) { if (ch === '"' && txt[i + 1] === '"') { cell += '"'; i++; } else if (ch === '"') q = false; else cell += ch; }
+    else if (ch === '"') q = true; else if (ch === ",") { row.push(cell); cell = ""; }
+    else if (ch === "\n" || ch === "\r") { if (ch === "\r" && txt[i + 1] === "\n") i++; row.push(cell); rows.push(row); row = []; cell = ""; }
+    else cell += ch; }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  const data = rows.filter(r => r.some(c => c.trim()));
+  if (data.length < 2) throw new Error(`${what}: paste a header row and at least one record.`);
+  const h = data[0].map(c => c.trim().toLowerCase().replace(/\s+/g, "_"));
+  const need = ["recipient_gstin", "supplier_gstin", "invoice_no", "invoice_date", "taxable_value", "igst", "cgst", "sgst"];
+  const miss = need.filter(n => !h.includes(n));
+  if (miss.length) throw new Error(`${what}: missing column${miss.length > 1 ? "s" : ""} ${miss.join(", ")}.`);
+  const col = n => h.indexOf(n), num = s => +String(s || "0").replace(/[\u20b9,\s]/g, "") || 0;
+  data.slice(1).forEach((r, k) => {
+    let d = String(r[col("invoice_date")] || "").trim(), m;
+    if ((m = d.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/))) d = `${m[3]}-${pad(m[2])}-${pad(m[1])}`;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) throw new Error(`${what}, row ${k + 2}: can't read the date "${r[col("invoice_date")] || ""}".`);
+    const g = String(r[col("recipient_gstin")] || "").trim().toUpperCase(), vg = String(r[col("supplier_gstin")] || "").trim().toUpperCase();
+    if (!/^\d{2}[A-Z0-9]{13}$/.test(g)) throw new Error(`${what}, row ${k + 2}: recipient GSTIN "${g}" isn't 15 characters.`);
+    const t = col("doc_type") >= 0 ? String(r[col("doc_type")] || "").trim().toUpperCase() : "INV";
+    out.push({ gstin: g, vgstin: vg, vname: col("supplier_name") >= 0 ? String(r[col("supplier_name")] || "").trim() : "", type: /^C/.test(t) ? "CRN" : "INV",
+      inv: String(r[col("invoice_no")] || "").trim(), date: d, taxable: num(r[col("taxable_value")]), igst: num(r[col("igst")]), cgst: num(r[col("cgst")]), sgst: num(r[col("sgst")]) });
+  });
+  return out;
+}
+function toCSV(rows) {
+  const h = "recipient_gstin,supplier_gstin,supplier_name,doc_type,invoice_no,invoice_date,taxable_value,igst,cgst,sgst";
+  const c = s => /[",\n]/.test(String(s)) ? `"${String(s).replace(/"/g, '""')}"` : s;
+  return h + "\n" + rows.map(r => [r.gstin, r.vgstin, (V[r.vgstin] || {}).name || "", r.type, r.inv, r.date, r.taxable, r.igst, r.cgst, r.sgst].map(c).join(",")).join("\n");
+}
+function buildCustom(books, ims) {
+  const all = books.concat(ims), cnt = {};
+  all.forEach(r => { const p = r.date.slice(0, 7); cnt[p] = (cnt[p] || 0) + 1; });
+  const period = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0];
+  const rec = [...new Set(all.map(r => r.gstin))].sort();
+  books.forEach((r, i) => r.id = `PR-${pad(i + 1).padStart(3, "0")}`); ims.forEach((r, i) => r.id = `IMS-${pad(i + 1).padStart(3, "0")}`);
+  return { company: { name: "Your company", gstins: rec.map(g => ({ gstin: g, state: SN[g.slice(0, 2)] || "" })) }, period, vendors: [], books, ims, grn: [] };
+}
+const reset = () => { Object.assign(S, fresh()); HIST = []; };
+
+function bind() {
+  $("gs").onchange = e => { S.gstin = e.target.value; render(); };
+  $("dd").onchange = e => { S.demo = e.target.value; render(); };
+  const tabs = ["inv", "ven", "3b"];
+  tabs.forEach((t, k) => { const b = $("t-" + t);
+    b.onclick = () => { S.tab = t; render(); };
+    b.onkeydown = e => { if (e.key === "ArrowRight" || e.key === "ArrowLeft") { const n = tabs[(k + (e.key === "ArrowRight" ? 1 : 2)) % 3]; S.tab = n; render(); $("t-" + n).focus(); } }; });
+  $("chips").onclick = e => { const b = e.target.closest("button"); if (b) { S.filter = b.dataset.f; render(); } };
+  $("q").oninput = e => { S.q = e.target.value; render(); };
+  $("tol").onchange = e => { S.tol = Math.max(0, Math.round(+e.target.value || 0)); e.target.value = S.tol; load(); };
+  document.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.a) {
+      const id = b.dataset.ims, a = b.dataset.a, it = ITEMS.find(i => i.imsId === id);
+      push();
+      if (S.act[id] === a) { delete S.act[id]; log(`Cleared the action on ${who(it)}`); }
+      else { S.act[id] = a; log(`${PAST[a]} ${who(it)}${a === it.suggest ? "" : " (suggested: " + Engine.SUGGEST[it.suggest].toLowerCase() + ")"}`); }
+      render(); document.querySelector(`[data-ims="${CSS.escape(id)}"][data-a="${a}"]`)?.focus();
+    } else if (b.dataset.ven) openVendor(b.dataset.ven, b);
+    else if (b.dataset.done) { const it = ITEMS.find(i => i.id === b.dataset.done); push(); S.done[it.id] = true; log(`${it.suggest === "hold" ? "Put the GST payment on hold for" : "Marked as fixed:"} ${who(it)}`); render(); }
+    else if (b.dataset.undo) { push(); delete S.done[b.dataset.undo]; render(); }
+    else if (b.id === "b-re") { S.needRe = false; log("Recomputed GSTR-2B (simulated)"); render(); }
+  });
+  $("b-sug").onclick = () => { push(); let n = 0; scope().forEach(i => { if (i.imsId && ["accept", "pending", "reject"].includes(i.suggest) && S.act[i.imsId] !== i.suggest) { S.act[i.imsId] = i.suggest; n++; } }); log(`Applied ${n} suggested action${n === 1 ? "" : "s"}`); render(); };
+  $("b-mat").onclick = () => { push(); let n = 0; scope().forEach(i => { if (i.imsId && i.tone === "ok" && S.act[i.imsId] !== "accept") { S.act[i.imsId] = "accept"; n++; } }); log(`Accepted ${n} matched record${n === 1 ? "" : "s"}`); render(); };
+  $("b-send").onclick = () => { const n = Object.keys(IMSR).filter(id => (S.act[id] || null) !== (S.sentAct[id] || null)).length;
+    S.sentAct = { ...S.act }; const t = new Date(); S.sent = `on ${dl(S.demo)} at ${pad(t.getHours())}:${pad(t.getMinutes())}`;
+    if (after2B()) S.needRe = true; log(`Sent ${n} change${n === 1 ? "" : "s"} to IMS (simulated)`); render(); };
+  $("b-csv").onclick = () => copy(csvActions(), $("sent"));
+  $("b-undo").onclick = () => { const h = HIST.pop(); if (h) { Object.assign(S, JSON.parse(h)); render(); } };
+  $("mcopy").onclick = () => copy($("msg").value, $("mstat"));
+  $("mmark").onclick = () => { const g = openVen; push(); S.reminded[g] = dl(S.demo); ITEMS.filter(i => (i.vgstinIms || i.vgstin) === g && !i.imsId && i.suggest === "remind").forEach(i => S.done[i.id] = true);
+    log(`Reminded ${(vendorList(ITEMS).find(x => x.g === g) || {}).name}`); $("mmark").textContent = `Reminded ${S.reminded[g]}`; $("mmark").disabled = true; render(); };
+  $("mclose").onclick = closeModal;
+  $("modal").onclick = e => { if (e.target.id === "modal") closeModal(); };
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("modal").hidden) closeModal(); });
+  $("pb").oninput = e => S.pb = e.target.value; $("pi").oninput = e => S.pi = e.target.value;
+  $("psample").onclick = () => { $("pb").value = S.pb = toCSV(DATA.books); $("pi").value = S.pi = toCSV(DATA.ims); $("perr").textContent = ""; };
+  $("prun").onclick = () => { try { const b = parseCSV($("pb").value, "Purchase register"), i = parseCSV($("pi").value, "IMS records");
+      S.custom = buildCustom(b, i); S.gstin = "all"; S.demo = null; S.filter = "todo"; S.tab = "inv"; reset(); $("perr").textContent = ""; load(); $("h1").scrollIntoView({ block: "start" }); }
+    catch (err) { $("perr").textContent = err.message; } };
+  $("preset").onclick = () => { S.custom = null; S.gstin = "all"; S.demo = null; reset(); $("perr").textContent = ""; load(); $("h1").scrollIntoView({ block: "start" }); };
+  addEventListener("claude:export", e => e.detail.setRows("#inv-table", ITEMS.map(i => ({ GSTIN: i.gstin, Vendor: i.vname, "Vendor GSTIN": i.vgstin, Invoice: i.inv || i.invIms,
+    "IMS invoice": i.invIms || "", "ITC in books": i.tax, "ITC in IMS": i.taxIms || 0, Status: i.label, Suggested: Engine.SUGGEST[i.suggest], Reason: i.reason,
+    "Your action": i.imsId ? (S.act[i.imsId] ? PAST[S.act[i.imsId]] : "No action") : (S.done[i.id] ? "Done" : "Open") }))));
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
