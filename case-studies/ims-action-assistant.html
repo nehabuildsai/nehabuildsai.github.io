@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IMS Action Assistant: a working GST prototype that decides every supplier invoice | Neha</title>
+<meta name="description" content="A working prototype by Neha: it matches the purchase register with the GST portal's IMS records and suggests accept, keep pending or reject for every supplier invoice, with the reason and the input tax credit at stake.">
+<meta name="author" content="Neha">
+<link rel="canonical" href="https://nehabuildsai.github.io/case-studies/ims-action-assistant.html">
+<meta name="theme-color" content="#f3f4f9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1331" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Neha, Product Manager">
+<meta property="og:title" content="IMS Action Assistant: a working GST prototype that decides every supplier invoice | Neha">
+<meta property="og:description" content="Matches the purchase register with the GST portal's IMS records and suggests accept, keep pending or reject for every supplier invoice, with the reason and the input tax credit at stake.">
+<meta property="og:url" content="https://nehabuildsai.github.io/case-studies/ims-action-assistant.html">
+<meta property="og:image" content="https://nehabuildsai.github.io/assets/img/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Neha, APM candidate focused on AI products">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="IMS Action Assistant: a working GST prototype that decides every supplier invoice | Neha">
+<meta name="twitter:description" content="Matches the purchase register with the GST portal's IMS records and suggests accept, keep pending or reject for every supplier invoice, with the reason and the input tax credit at stake.">
+<meta name="twitter:image" content="https://nehabuildsai.github.io/assets/img/og-image.png">
+<link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../assets/img/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<link rel="preload" href="../assets/fonts/bitter-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/source-sans-3-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/css/site.css?v=6">
+<script src="../assets/js/site.js?v=6" defer></script>
+<style>
+.shot { width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "IMS Action Assistant: deciding every supplier invoice before GSTR-2B", "description": "A working prototype that matches the purchase register with the GST portal's IMS records and suggests accept, keep pending or reject for every supplier invoice, with the reason and the input tax credit at stake.", "author": {"@type": "Person", "name": "Neha", "url": "https://nehabuildsai.github.io/"}, "datePublished": "2026-12-29", "dateModified": "2026-12-29", "url": "https://nehabuildsai.github.io/case-studies/ims-action-assistant.html", "image": "https://nehabuildsai.github.io/assets/img/ims-summary.webp"}</script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap nav">
+    <a class="brand" href="../index.html"><svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="14" fill="#182052"/><path d="M16 48c0-18 11-31 32-32 0 20-13 32-32 32z" fill="#E2A91B"/><path d="M17 47 38 26" stroke="#182052" stroke-width="3.2" stroke-linecap="round"/><circle cx="45" cy="45" r="5.5" fill="#fff"/></svg><span>Neha</span></a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-menu"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>Menu</button>
+    <nav class="nav-menu" id="site-menu" aria-label="Main">
+      <ul>
+<li><a href="../index.html#work" aria-current="page">Work</a></li>
+<li><a href="../index.html#experience">Experience</a></li>
+<li><a href="../index.html#about">About</a></li>
+<li><a href="../index.html#contact">Contact</a></li>
+        <li class="nav-resume"><a class="btn btn-primary" href="../Neha_APM_Resume_.pdf" target="_blank" rel="noopener">Resume (PDF)</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+<main id="main">
+  <div class="cs-hero">
+    <div class="wrap">
+      <p class="crumbs"><a href="../index.html#work">Work</a> / <a href="index.html">Case studies</a></p>
+      <ul class="tags"><li>B2B SaaS</li><li>GST compliance</li><li class="t-real">Working prototype</li></ul>
+      <h1>IMS Action Assistant: deciding every supplier invoice before GSTR-2B</h1>
+      <p class="lead">A working prototype for finance teams at Indian companies. It compares the purchase register with the supplier invoices in the GST portal's Invoice Management System (IMS), then suggests what to do with each one, with the reason and the input tax credit (ITC) at stake.</p>
+      <div class="cta-row" style="margin-bottom:0">
+        <a class="btn btn-primary" href="../ims-assistant.html">Try the live prototype</a>
+        <a class="btn btn-secondary" href="#rules">See how it decides</a>
+      </div>
+      <dl class="facts">
+<div><dt>Type</dt><dd>Independent working prototype</dd></div>
+<div><dt>My role</dt><dd>Problem framing, product rules, design and build</dd></div>
+<div><dt>When</dt><dd>December 2026</dd></div>
+<div><dt>Built with</dt><dd>HTML, CSS and JavaScript, with Claude as an AI assistant</dd></div>
+      </dl>
+      <div class="note"><p><strong>How to read this:</strong> the prototype runs on a made-up company with 12 vendors and 47 purchase register entries across 3 GSTINs. You can load your own CSV files instead, and they stay in your browser tab. "Send to IMS" is simulated and doesn't connect to the GST portal. No finance team has used it on real data yet.</p></div>
+    </div>
+  </div>
+  <div class="wrap cs-layout">
+<aside class="toc" aria-label="On this page">
+  <details open>
+    <summary>On this page</summary>
+    <ol>
+<li><a href="#summary">Summary</a></li>
+<li><a href="#problem">The problem</a></li>
+<li><a href="#user">Who it's for</a></li>
+<li><a href="#built">What I built</a></li>
+<li><a href="#rules">How it decides</a></li>
+<li><a href="#decisions">Product decisions</a></li>
+<li><a href="#ai">Building it with AI</a></li>
+<li><a href="#measure">What I'd measure</a></li>
+<li><a href="#next">What I'd build next</a></li>
+<li><a href="#sources">Sources</a></li>
+    </ol>
+  </details>
+</aside>
+    <article class="article">
+<section id="summary">
+  <h2>Summary</h2>
+  <dl class="tldr">
+    <div><dt>Problem</dt><dd>Every month, finance teams have a few days to accept, reject or hold the invoices their suppliers report in IMS. Anything left untouched is deemed accepted, so wrong invoices slip into the credit claim.</dd></div>
+    <div><dt>What I built</dt><dd>A browser-based tool that matches the purchase register with IMS and gives every record one status, one suggested action and a one-line reason. It also drafts vendor reminders and previews the credit in GSTR-3B.</dd></div>
+    <div><dt>What I took away</dt><dd>Most of the value is in the rules, not the screens. Which way a mismatch goes decides whether to accept, hold or reject.</dd></div>
+  </dl>
+</section>
+
+<section id="problem">
+  <h2>The problem</h2>
+  <p>IMS lets a buyer accept, reject or keep pending each invoice that its suppliers report. Records with no action are deemed accepted when the draft GSTR-2B is generated on the 14th, and any action taken after that needs a GSTR-2B recompute before GSTR-3B is filed.<sup><a href="#src-1">1</a></sup> Monthly filers usually file GSTR-3B by the 20th.<sup><a href="#src-2">2</a></sup></p>
+  <p>That leaves about a week to check every invoice, often across several GSTINs. Leaving a wrong invoice alone means claiming credit the books don't support. Missing a genuine one delays credit the company is owed.</p>
+</section>
+
+<section id="user">
+  <h2>Who it's for</h2>
+  <p><strong>As a GST manager at a company with several GSTINs, I want every IMS record to come with a suggested action, the reason and the ITC at stake, so that I can finish IMS before GSTR-2B is generated and claim every eligible rupee without claiming anything my books can't support.</strong></p>
+</section>
+
+<section id="built">
+  <h2>What I built</h2>
+  <figure>
+    <img class="shot" src="../assets/img/ims-summary.webp" width="1600" height="706" loading="lazy" alt="IMS Action Assistant for a sample company: 5.35 lakh rupees of November ITC at risk, 2.21 lakh that would be claimed wrongly, deadlines for the 11th, 14th and 20th, and 0 of 42 records decided.">
+    <figcaption>The sample company two days before the draft GSTR-2B. Money at risk and money that would be claimed wrongly are shown separately, because they need opposite actions.</figcaption>
+  </figure>
+  <ul>
+    <li><strong>Matching that forgives formatting.</strong> "SPI/26-27/0042" and "SPI-26-27-42" count as the same invoice, and tax amounts are compared within a rupee tolerance the user sets.</li>
+    <li><strong>One answer per record.</strong> Every record gets one of 16 statuses, one of 6 suggested actions and a one-line reason in plain words.</li>
+    <li><strong>A to-do view.</strong> Only the records that need a decision, so matched invoices don't bury the problems.</li>
+    <li><strong>Vendor follow-up.</strong> Reminders that list the invoice details, plus a vendor view.</li>
+    <li><strong>Handover to the return.</strong> A preview of GSTR-3B Table 4(A)(5) and a CSV export of every action.</li>
+  </ul>
+</section>
+
+<section id="rules">
+  <h2>How it decides</h2>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="What the prototype suggests in each situation">
+    <table>
+      <thead><tr><th>Situation</th><th>Suggestion</th><th>Why</th></tr></thead>
+      <tbody>
+        <tr><td>Same invoice and tax in the books and IMS, even if the number's format or the date differs</td><td>Accept</td><td>Both sides agree.</td></tr>
+        <tr><td>IMS shows less tax than the books</td><td>Accept</td><td>Claim what IMS shows now, and ask the vendor to report the difference.</td></tr>
+        <tr><td>IMS shows more tax than the books</td><td>Keep pending</td><td>Accepting would claim more than the books support. Check for a price change that hasn't been booked first.</td></tr>
+        <tr><td>Wrong tax type: IGST on a sale within a state, or CGST and SGST between states</td><td>Keep pending</td><td>The vendor has to correct the tax type before it's safe to accept.</td></tr>
+        <tr><td>Vendor GSTIN in the books fails the check digit</td><td>Accept</td><td>Same invoice and amounts. Correct the vendor master.</td></tr>
+        <tr><td>In IMS but not in the books, and the goods were received</td><td>Accept</td><td>Book the invoice before filing GSTR-3B, then accept.</td></tr>
+        <tr><td>In IMS but not in the books, with no purchase order or goods receipt</td><td>Keep pending</td><td>Confirm with the team, and reject with a remark if it wasn't ordered. Left alone, it's deemed accepted.</td></tr>
+        <tr><td>Booked by another of the company's GSTINs, but reported to this one</td><td>Reject</td><td>So the vendor amends the recipient GSTIN.</td></tr>
+        <tr><td>In the books but not in IMS</td><td>Remind vendor</td><td>No ITC until the invoice shows in GSTR-2B. The reminder depends on whether the vendor has filed at all.</td></tr>
+        <tr><td>Vendor's GSTIN cancelled</td><td>Hold payment</td><td>ITC is unlikely. Hold the GST part of the payment and escalate.</td></tr>
+        <tr><td>Same invoice booked twice</td><td>Fix books</td><td>So the ITC isn't counted twice.</td></tr>
+        <tr><td>Credit note in IMS but not in the books</td><td>Keep pending</td><td>Book it and accept, or reject it if it wasn't agreed. Credit notes can stay pending for one tax period only.<sup><a href="#src-3">3</a></sup></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <figure>
+    <img class="shot" src="../assets/img/ims-invoices.webp" width="1600" height="894" loading="lazy" alt="The invoice list: each row shows the vendor, invoice, ITC in the books and in IMS, a status such as Vendor hasn't filed or Not for this GSTIN, the suggested action with its reason, and a button such as Draft reminder.">
+    <figcaption>Each record shows its status, the suggestion, the reason and the next step, such as drafting a reminder.</figcaption>
+  </figure>
+</section>
+
+<section id="decisions">
+  <h2>Product decisions</h2>
+  <ul>
+    <li><strong>Suggest, don't decide.</strong> Nothing goes to IMS until the user confirms. "Accept matched only" lets a cautious team clear the clean matches first and review the rest by hand.</li>
+    <li><strong>Lead with money.</strong> Every record shows the ITC at stake, so the team works on the biggest amounts first.</li>
+    <li><strong>Look at which way a mismatch goes.</strong> Less tax in IMS means accept and chase the gap. More tax means hold. A plain "mismatch" flag would treat them the same.</li>
+    <li><strong>Keep data in the browser.</strong> All matching happens locally, so a finance team could try it without uploading its purchase register anywhere.</li>
+  </ul>
+</section>
+
+<section id="ai">
+  <h2>Building it with AI</h2>
+  <p>I built the prototype with Claude as my coding and research assistant. I started from the user story and acceptance criteria, then tested each status with the sample data, and every IMS rule was checked against GSTN's FAQs and advisories.</p>
+  <p>One catch is worth sharing. An early version of the vendor reminders told a vendor who hadn't filed GSTR-1 at all to report the invoice in GSTR-1A. But GSTR-1A only amends a GSTR-1 that has already been filed. The reminder now depends on the case: vendors who haven't filed are asked to file GSTR-1, and vendors who filed without the invoice are asked to add it through GSTR-1A or their next GSTR-1. In a compliance product, a confident wrong answer costs more than no answer, so the rules get checked against the source, not the model.</p>
+</section>
+
+<section id="measure">
+  <h2>What I'd measure</h2>
+  <p class="muted"><small>If a finance team used it. These are targets to track, not results.</small></p>
+  <ul>
+    <li>Share of IMS records with a decision before the 14th.</li>
+    <li>Credit deemed accepted without a match in the books each month, which should fall towards zero.</li>
+    <li>Eligible ITC claimed in the month, compared with credit pushed to later months.</li>
+    <li>Hours to close IMS for each GSTIN.</li>
+    <li>Share of vendor reminders followed by a fix in the vendor's next filing.</li>
+  </ul>
+</section>
+
+<section id="next">
+  <h2>What I'd build next</h2>
+  <ul>
+    <li>A live connection through a GST Suvidha Provider (GSP) in place of CSV files, so actions really reach IMS.</li>
+    <li>Vendor history, so repeat problems are flagged before the 14th.</li>
+    <li>A second approval for rejecting or holding large amounts.</li>
+  </ul>
+</section>
+
+<section id="sources">
+  <h2>Sources</h2>
+  <ol class="sources">
+    <li id="src-1">GSTN, FAQs on the Invoice Management System: actions, deemed acceptance, draft GSTR-2B on the 14th and recomputing after it. <a href="https://tutorial.gst.gov.in/userguide/returns/FAQ_IMS_Dashboard.htm" rel="noopener">tutorial.gst.gov.in</a></li>
+    <li id="src-2">TaxGuru, on IMS actions, GSTR-2B generation and the usual GSTR-3B due date for monthly filers. <a href="https://taxguru.in/?p=1089512" rel="noopener">taxguru.in</a></li>
+    <li id="src-3">Taxmann, on the pending option for credit notes in IMS. <a href="https://www.taxmann.com/post/blog/gstn-adds-pending-option-for-credit-notes-and-itc-reversal-flexibility-in-ims" rel="noopener">taxmann.com</a></li>
+  </ol>
+</section>
+
+      <a class="next-case" href="whatsapp-ai-agronomist.html"><small>Next case study</small><b>A WhatsApp AI agronomist that knows when to hand over</b><span>My flagship AI product concept, with safety rules, evals and an interactive demo.</span></a>
+      <div class="cs-cta">
+        <h2>Want to see it working?</h2>
+        <p>I'm happy to walk through the prototype and the rules behind it in an interview.</p>
+        <div class="cta-row" style="margin:0">
+          <a class="btn btn-primary" href="../ims-assistant.html">Try the live prototype</a>
+          <a class="btn btn-secondary" href="mailto:nehabuildsai@gmail.com?subject=About%20your%20IMS%20prototype">Email Neha</a>
+        </div>
+      </div>
+    </article>
+  </div>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <p>&copy; 2026 Neha. Plain HTML and CSS, hosted on GitHub Pages.</p>
+    <ul>
+      <li><a href="../case-studies/index.html">Case studies</a></li>
+      <li><a href="../Neha_APM_Resume_.pdf" target="_blank" rel="noopener">Resume</a></li>
+      <li><a href="https://www.linkedin.com/in/neha-pm-ai/" rel="noopener">LinkedIn</a></li>
+      <li><a href="mailto:nehabuildsai@gmail.com">nehabuildsai@gmail.com</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>
